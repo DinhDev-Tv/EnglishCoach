@@ -20,7 +20,7 @@ pipeline {
     parameters {
         string(
             name: 'GIT_REPO_URL',
-            defaultValue: 'https://github.com/YOUR_GITHUB_USERNAME/YOUR_REPO_NAME.git',
+            defaultValue: 'https://github.com/DinhDev-Tv/EnglishCoach.git',
             description: 'URL GitHub repository (HTTPS). Để trống nếu Job đã cấu hình sẵn Pipeline script from SCM.'
         )
         string(
@@ -81,7 +81,6 @@ pipeline {
     }
 
     environment {
-        NODE_ENV = 'production'
         DEPLOY_SCRIPT = 'deploy\\windows-server\\deploy-from-jenkins.ps1'
         STAGING_FE_DIR = "${WORKSPACE}\\deploy\\jenkins-fe-staging"
     }
@@ -187,25 +186,31 @@ pipeline {
             }
             steps {
                 powershell '''
-                    $ErrorActionPreference = 'Stop'
+                    $ErrorActionPreference = 'Continue'
                     [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+
+                    # Ensure NODE_ENV=production is NOT set so npm installs devDependencies (vite, tailwindcss)
+                    Remove-Item Env:NODE_ENV -ErrorAction SilentlyContinue
+                    Remove-Item Env:VITE_API_BASE_URL -ErrorAction SilentlyContinue
 
                     Push-Location 'client'
                     try {
                         if (Test-Path 'package-lock.json') {
-                            Write-Output '[FE] Installing dependencies (npm ci --no-audit --no-fund)...'
-                            & npm ci --no-audit --no-fund
+                            Write-Output '[FE] Installing dependencies (npm ci --include=dev --no-audit --no-fund)...'
+                            & npm.cmd ci --include=dev --no-audit --no-fund
                         } else {
-                            Write-Output '[FE] Installing dependencies (npm install --no-audit --no-fund)...'
-                            & npm install --no-audit --no-fund
+                            Write-Output '[FE] Installing dependencies (npm install --include=dev --no-audit --no-fund)...'
+                            & npm.cmd install --include=dev --no-audit --no-fund
                         }
                         if ($LASTEXITCODE -ne 0) { throw "Frontend npm install failed ($LASTEXITCODE)." }
 
-                        # Ensure relative /api calls via IIS Reverse Proxy
-                        Remove-Item Env:VITE_API_BASE_URL -ErrorAction SilentlyContinue
+                        $viteCmd = Join-Path (Get-Location) 'node_modules\\.bin\\vite.cmd'
+                        if (-not (Test-Path $viteCmd)) {
+                            throw "Khong tim thay local vite tai $viteCmd sau khi npm install."
+                        }
 
                         Write-Output "[FE] Building Vite production bundle -> $($env:STAGING_FE_DIR)..."
-                        & npx vite build --outDir $env:STAGING_FE_DIR --emptyOutDir
+                        & $viteCmd build --outDir $env:STAGING_FE_DIR --emptyOutDir
                         if ($LASTEXITCODE -ne 0) { throw "Vite build failed ($LASTEXITCODE)." }
                     } finally {
                         Pop-Location

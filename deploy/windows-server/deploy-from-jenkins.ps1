@@ -225,10 +225,15 @@ if ($Action -eq 'deploy-backend') {
   if ($needInstall) {
     Write-Output '[BE] Installing production node_modules (--omit=dev --omit=optional)...'
     Push-Location $BackendDir
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
     try {
-      & npm install --omit=dev --omit=optional --no-audit --no-fund
-      if ($LASTEXITCODE -ne 0) { throw "Backend npm install failed ($LASTEXITCODE)." }
+      & npm.cmd install --omit=dev --omit=optional --no-audit --no-fund
+      $npmCode = $LASTEXITCODE
+      $global:LASTEXITCODE = 0
+      if ($npmCode -ne 0) { throw "Backend npm install failed ($npmCode)." }
     } finally {
+      $ErrorActionPreference = $prevEap
       Pop-Location
     }
   } else {
@@ -239,10 +244,15 @@ if ($Action -eq 'deploy-backend') {
   if ($RunDbInit.IsPresent) {
     Write-Output '[BE] Running idempotent DB init/migration (node src/db/initDb.js)...'
     Push-Location $BackendDir
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
     try {
       & node 'src\db\initDb.js'
-      if ($LASTEXITCODE -ne 0) { throw "DB initDb.js failed ($LASTEXITCODE)." }
+      $initCode = $LASTEXITCODE
+      $global:LASTEXITCODE = 0
+      if ($initCode -ne 0) { throw "DB initDb.js failed ($initCode)." }
     } finally {
+      $ErrorActionPreference = $prevEap
       Pop-Location
     }
   }
