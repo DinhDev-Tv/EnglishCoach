@@ -1,0 +1,24 @@
+{
+  "name": "english-coach-flashcards",
+  "version": "1.0.0",
+  "private": true,
+  "description": "OpenQuiz-style English Flashcard Web App (Node.js + React + SQL Server) with Antigravity MCP Teacher integration",
+  "scripts": {
+    "install:all": "npm install && npm --prefix server install && npm --prefix client install && npm --prefix mcp-server install",
+    "db:init": "node server/src/db/initDb.js",
+    "courses:sync": "node server/src/db/syncDriveCourses.js",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "dev": "concurrently -n API,WEB -c cyan,magenta \"npm run dev:server\" \"npm run dev:client\"",
+    "build:client": "npm --prefix client run build",
+    "publish:iis": "powershell -NoProfile -ExecutionPolicy Bypass -File deploy/iis/publish-iis.ps1",
+    "pack:windows-server": "powershell -NoProfile -ExecutionPolicy Bypass -File deploy/windows-server/pack-release.ps1",
+    "workflow:deploy-iis": "node workflows/deploy-iis/run-workflow.mjs",
+    "iis:express": "powershell -NoProfile -ExecutionPolicy Bypass -File deploy/iis/start-iis-express.ps1",
+    "logs:api": "powershell -NoProfile -Command \"Get-ChildItem deploy/iis-api/logs -ErrorAction SilentlyContinue | Select-Object Name,Length,LastWriteTime; Get-ChildItem deploy/iis-api/logs/* -Include 'error-*.log','app-*.log','stderr.log','ensure-api.log' -ErrorAction SilentlyContinue | ForEach-Object { Write-Output ('--- ' + $_.Name + ' ---'); Get-Content $_.FullName -Tail 30 }\"",
+    "mcp:start": "node mcp-server/src/index.js"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

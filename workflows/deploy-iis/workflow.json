@@ -1,0 +1,30 @@
+{
+  "name": "deploy-iis",
+  "description": "5-phase Full-Stack (FE + BE) build, mirror, web.config generation, deployed BE health gate, and local IIS publish workflow for English Coach.",
+  "entry": "deploy_iis.py",
+  "args": {
+    "type": "object",
+    "properties": {
+      "reason": {
+        "type": "string",
+        "description": "Short reason/slug for this deploy (e.g. daily-start-2026-12-10 or fullstack-feature)."
+      },
+      "bePort": {
+        "type": "integer",
+        "description": "Dedicated local port for deployed backend worker (default 4001)."
+      },
+      "iisPort": {
+        "type": "integer",
+        "description": "Local IIS Frontend site port (default 8080)."
+      },
+      "iisApiPort": {
+        "type": "integer",
+        "description": "Local IIS Backend reverse-proxy site port (default 8081)."
+      },
+      "apiBaseUrl": {
+        "type": "string",
+        "description": "Optional explicit VITE_API_BASE_URL override for frontend build."
+      }
+    }
+  }
+}

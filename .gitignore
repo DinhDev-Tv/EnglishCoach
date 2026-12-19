@@ -1,0 +1,16 @@
+node_modules/
+.env
+client/dist/
+server/logs/
+*.log
+.DS_Store
+deploy/iis-www/
+deploy/iis-api/
+deploy/dist-staging/
+deploy/jenkins-fe-staging/
+deploy/logs/
+deploy/last-workflow-run.json
+deploy/deploy-history.log
+release-manual/
+deploy/windows-server/.cache/
+*.bak
