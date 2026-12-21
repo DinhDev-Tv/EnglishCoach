@@ -1,5 +1,34 @@
 @import "tailwindcss";
 
+/* ==================== ENGLISHCOACH OPTION 1 DESIGN TOKENS (DESIGN.md) ==================== */
+@theme {
+  --color-ec-primary: #b83b00;
+  --color-ec-primary-dark: #8f2e00;
+  --color-ec-primary-container: #ffede7;
+  --color-ec-primary-border: #ffb599;
+  --color-ec-secondary: #0f766e;
+  --color-ec-secondary-dark: #0b5650;
+  --color-ec-secondary-container: #ccfbf1;
+  --color-ec-tertiary: #005da8;
+  --color-ec-tertiary-dark: #00437a;
+  --color-ec-tertiary-container: #ebf1ff;
+  --color-ec-amber: #92400e;
+  --color-ec-amber-container: #fef3c7;
+  --color-ec-bg: #fff8f6;
+  --color-ec-surface: #ffffff;
+  --color-ec-surface-low: #fff1ec;
+  --color-ec-surface-med: #ffe9e2;
+  --color-ec-ink: #261813;
+  --color-ec-ink-muted: #5a4138;
+  --color-ec-outline: #8e7166;
+  --color-ec-outline-variant: #f0d5cb;
+  --color-ec-error: #ba1a1a;
+  --color-ec-error-container: #ffdad6;
+  --font-headline: 'Lexend', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
 @layer base {
   html,
   body {
@@ -8,13 +37,32 @@
   }
 
   body {
-    font-family: 'Nunito', ui-rounded, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background-color: #f8fafc;
-    color: #1e293b;
+    font-family: var(--font-body);
+    background-color: #fff8f6;
+    color: #261813;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-headline);
+  }
+
+  code,
+  kbd,
+  pre {
+    font-family: var(--font-mono);
   }
 }
 
 @layer utilities {
+  .font-headline {
+    font-family: var(--font-headline);
+  }
+  .font-body {
+    font-family: var(--font-body);
+  }
   .perspective-1000 {
     perspective: 1000px;
     -webkit-perspective: 1000px;
@@ -40,6 +88,12 @@
     -ms-overflow-style: none;
     scrollbar-width: none;
   }
+  .tactile-card {
+    box-shadow: 0 4px 0 #f0d5cb;
+  }
+  .tactile-card-lg {
+    box-shadow: 0 6px 0 #f0d5cb;
+  }
 }
 
 /* Mobile-safe responsive winding starpath offset */
@@ -52,7 +106,7 @@
   }
 }
 
-/* ==================== ENGLISHCOACH COSMOS STARPATH SYSTEM ==================== */
+/* ==================== ENGLISHCOACH OPTION 1 ADVENTURE MOTION & SURFACES ==================== */
 
 @keyframes cosmosFloat {
   0%, 100% {
@@ -100,59 +154,69 @@
   animation: cosmosOrbitPulse 2.3s ease-in-out infinite;
 }
 
-/* Subtle Starlight Constellation Canvas Background */
+/* Subtle Warm Paper Dot Canvas Background */
 .cosmos-star-canvas {
+  background-color: #fff8f6;
   background-image:
-    radial-gradient(circle at 18% 22%, rgba(29, 78, 216, 0.05) 0, rgba(29, 78, 216, 0.05) 2px, transparent 2.5px),
-    radial-gradient(circle at 82% 38%, rgba(124, 58, 237, 0.06) 0, rgba(124, 58, 237, 0.06) 2px, transparent 2.5px),
-    radial-gradient(circle at 24% 76%, rgba(245, 158, 11, 0.08) 0, rgba(245, 158, 11, 0.08) 2px, transparent 2.5px),
-    radial-gradient(circle at 75% 84%, rgba(8, 145, 178, 0.06) 0, rgba(8, 145, 178, 0.06) 2px, transparent 2.5px);
+    radial-gradient(circle at 18% 22%, rgba(184, 59, 0, 0.045) 0, rgba(184, 59, 0, 0.045) 2px, transparent 2.5px),
+    radial-gradient(circle at 82% 38%, rgba(15, 118, 110, 0.05) 0, rgba(15, 118, 110, 0.05) 2px, transparent 2.5px),
+    radial-gradient(circle at 24% 76%, rgba(146, 64, 14, 0.055) 0, rgba(146, 64, 14, 0.055) 2px, transparent 2.5px),
+    radial-gradient(circle at 75% 84%, rgba(0, 93, 168, 0.045) 0, rgba(0, 93, 168, 0.045) 2px, transparent 2.5px);
   background-size: 260px 260px;
 }
 
-/* Clean 2px bordered Cosmos Card */
+/* Warm Tactile 2px Bordered Card with Bottom-Lip Shadow */
 .duo-card,
 .cosmos-card {
   background-color: #ffffff;
-  border: 2px solid #e2e8f0;
-  border-radius: 1.25rem;
+  border: 2px solid #f0d5cb;
+  border-radius: 1.5rem;
+  box-shadow: 0 4px 0 #f0d5cb;
 }
 
 .duo-card-hover,
 .cosmos-card-hover {
   background-color: #ffffff;
-  border: 2px solid #e2e8f0;
-  border-bottom-width: 4px;
-  border-radius: 1.25rem;
-  transition: transform 120ms ease, background-color 120ms ease, border-color 120ms ease;
+  border: 2px solid #f0d5cb;
+  border-radius: 1.5rem;
+  box-shadow: 0 4px 0 #f0d5cb;
+  transition: transform 120ms ease-out, background-color 120ms ease-out, border-color 120ms ease-out, box-shadow 120ms ease-out;
 }
 
 .duo-card-hover:hover,
 .cosmos-card-hover:hover {
-  background-color: #f8fafc;
-  border-color: #cbd5e1;
+  background-color: #fff8f6;
+  border-color: #ffb599;
+  transform: translateY(-1px);
+  box-shadow: 0 5px 0 #f0d5cb;
 }
 
 .duo-card-hover:active,
 .cosmos-card-hover:active {
   transform: translateY(2px);
-  border-bottom-width: 2px;
+  box-shadow: 0 2px 0 #f0d5cb;
 }
 
-/* Tactile 3D Push Buttons — Original EnglishCoach Cosmos Palette */
+/* Tactile 3D Push Buttons — Option 1 Warm Adventure Palette */
 .duo-btn,
 .cosmos-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  font-weight: 800;
-  letter-spacing: 0.02em;
+  font-family: var(--font-headline);
+  font-weight: 700;
+  letter-spacing: 0.015em;
   border-radius: 1rem;
   border-bottom-width: 4px;
-  transition: transform 90ms ease, filter 120ms ease, background-color 120ms ease;
+  transition: transform 110ms ease-out, filter 120ms ease-out, background-color 120ms ease-out;
   user-select: none;
   cursor: pointer;
+}
+
+.duo-btn:hover:not(:disabled),
+.cosmos-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
 }
 
 .duo-btn:active:not(:disabled),
@@ -167,90 +231,94 @@
   cursor: not-allowed;
 }
 
-/* Primary Cobalt Blue */
+/* Primary Burnt-Orange CTA (Option 1 DESIGN.md) */
 .cosmos-btn-cobalt,
+.cosmos-btn-primary,
 .duo-btn-green {
-  background-color: #2563eb;
-  border-color: #1d4ed8;
+  background-color: #b83b00;
+  border-color: #8f2e00;
   color: #ffffff;
 }
 .cosmos-btn-cobalt:hover:not(:disabled),
+.cosmos-btn-primary:hover:not(:disabled),
 .duo-btn-green:hover:not(:disabled) {
-  background-color: #3b82f6;
+  background-color: #cc4400;
 }
 
-/* Nebula Violet */
+/* Tertiary Cobalt Blue (AI Coaching & Grammar) */
 .cosmos-btn-nebula,
 .duo-btn-purple {
-  background-color: #7c3aed;
-  border-color: #5b21b6;
+  background-color: #005da8;
+  border-color: #00437a;
   color: #ffffff;
 }
 .cosmos-btn-nebula:hover:not(:disabled),
 .duo-btn-purple:hover:not(:disabled) {
-  background-color: #8b5cf6;
+  background-color: #026dc4;
 }
 
-/* Aurora Cyan */
+/* Secondary Deep Teal (Completed / Review) */
 .cosmos-btn-cyan,
+.cosmos-btn-teal,
 .duo-btn-blue {
-  background-color: #0891b2;
-  border-color: #155e75;
+  background-color: #0f766e;
+  border-color: #0b5650;
   color: #ffffff;
 }
 .cosmos-btn-cyan:hover:not(:disabled),
+.cosmos-btn-teal:hover:not(:disabled),
 .duo-btn-blue:hover:not(:disabled) {
-  background-color: #06b6d4;
+  background-color: #118a80;
 }
 
-/* Starlight Gold */
+/* Warm Amber Gold (Streaks & Golden Time) */
 .cosmos-btn-gold,
 .duo-btn-gold {
-  background-color: #f59e0b;
-  border-color: #b45309;
+  background-color: #d97706;
+  border-color: #92400e;
   color: #ffffff;
 }
 .cosmos-btn-gold:hover:not(:disabled),
 .duo-btn-gold:hover:not(:disabled) {
-  background-color: #fbbf24;
-  color: #451a03;
+  background-color: #ea8c0d;
 }
 
 /* Solar Orange */
 .cosmos-btn-orange,
 .duo-btn-orange {
-  background-color: #ea580c;
+  background-color: #c2410c;
   border-color: #9a3412;
   color: #ffffff;
 }
 .cosmos-btn-orange:hover:not(:disabled),
 .duo-btn-orange:hover:not(:disabled) {
-  background-color: #f97316;
+  background-color: #da4d11;
 }
 
-/* Supernova Coral */
+/* Warm Crimson Error / Speaking Accent */
 .cosmos-btn-coral,
 .duo-btn-red {
-  background-color: #e11d48;
-  border-color: #9f1239;
+  background-color: #ba1a1a;
+  border-color: #8c1212;
   color: #ffffff;
 }
 .cosmos-btn-coral:hover:not(:disabled),
 .duo-btn-red:hover:not(:disabled) {
-  background-color: #f43f5e;
+  background-color: #d12222;
 }
 
-/* Clean Outline */
+/* Warm Tactile Outline */
 .cosmos-btn-outline,
 .duo-btn-outline {
   background-color: #ffffff;
-  border: 2px solid #cbd5e1;
+  border: 2px solid #f0d5cb;
   border-bottom-width: 4px;
-  color: #334155;
+  color: #261813;
 }
 .cosmos-btn-outline:hover:not(:disabled),
 .duo-btn-outline:hover:not(:disabled) {
-  background-color: #f1f5f9;
+  background-color: #fff1ec;
+  border-color: #ffb599;
 }
 .cosmos-btn-outline:active:not(:disabled),
 .duo-btn-outline:active:not(:disabled) {
@@ -262,15 +330,15 @@
 .cosmos-btn-white,
 .duo-btn-white {
   background-color: #ffffff;
-  border-color: rgba(15, 23, 42, 0.16);
-  color: #1e293b;
+  border-color: rgba(38, 24, 19, 0.18);
+  color: #261813;
 }
 .cosmos-btn-white:hover:not(:disabled),
 .duo-btn-white:hover:not(:disabled) {
-  background-color: #f8fafc;
+  background-color: #fff8f6;
 }
 
-/* Bespoke 3D Star-Orb Node (Constellation Path) */
+/* Bespoke 3D Adventure Orb Node */
 .cosmos-orb-node {
   position: relative;
   display: inline-flex;
@@ -307,13 +375,14 @@
   border-bottom-width: 2px;
 }
 
-/* Glossy Starlight Progress Bar */
+/* Glossy Warm Progress Bar */
 .duo-progress-track,
 .cosmos-progress-track {
   position: relative;
   overflow: hidden;
   border-radius: 9999px;
-  background-color: #e2e8f0;
+  background-color: #fff1ec;
+  border: 1px solid #f0d5cb;
 }
 
 .duo-progress-fill,
@@ -328,19 +397,20 @@
 .cosmos-progress-fill::after {
   content: '';
   position: absolute;
-  top: 3px;
+  top: 2px;
   left: 8px;
   right: 8px;
-  height: 4px;
+  height: 3px;
   border-radius: 9999px;
   background: rgba(255, 255, 255, 0.34);
 }
 
 /* Existing Markdown Coach styles */
 .markdown-coach h3 {
+  font-family: var(--font-headline);
   font-size: 1.05rem;
-  font-weight: 800;
-  color: #1e293b;
+  font-weight: 700;
+  color: #261813;
   margin-top: 1rem;
   margin-bottom: 0.45rem;
 }
@@ -352,14 +422,14 @@
 .markdown-coach p {
   margin-bottom: 0.55rem;
   line-height: 1.65;
-  color: #334155;
+  color: #5a4138;
 }
 
 .markdown-coach ul,
 .markdown-coach ol {
   margin-left: 1.25rem;
   margin-bottom: 0.65rem;
-  color: #334155;
+  color: #5a4138;
 }
 
 .markdown-coach ul {
@@ -376,15 +446,15 @@
 }
 
 .markdown-coach code {
-  background-color: #dbeafe;
-  color: #1d4ed8;
+  background-color: #ffede7;
+  color: #8f2e00;
   padding: 0.1rem 0.35rem;
   border-radius: 0.35rem;
   font-size: 0.875em;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .markdown-coach strong {
-  color: #0f172a;
-  font-weight: 800;
+  color: #261813;
+  font-weight: 700;
 }

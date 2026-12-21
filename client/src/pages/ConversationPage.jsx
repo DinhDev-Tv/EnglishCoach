@@ -469,122 +469,101 @@ export default function ConversationPage() {
 
   const geminiEnabled = Boolean(aiStatus.serverGeminiConfigured || hasStoredKey);
 
-  // ==================== ACTIVE ROLEPLAY STUDIO VIEW ====================
+  // ==================== ACTIVE ROLEPLAY STUDIO VIEW (EXACT OPTION 1 4/8 SPLIT) ====================
   if (activeSession) {
     const missions = Array.isArray(activeSession.missions) ? activeSession.missions : [];
     const doneMissions = missions.filter((m) => m.completed).length;
     const lastAssistant = [...messages].reverse().find((m) => m.role === 'assistant');
     const latestHints = lastAssistant?.hints || activeScenario?.initialHints || null;
     const isCompleted = activeSession.status === 'completed' && activeSession.summary;
+    const personaInitial = String(activeSession.persona || 'A').trim().charAt(0).toUpperCase() || 'A';
+    const conversationPhrases = messages
+      .map((m) => m.feedback?.suggestedPhrase)
+      .filter((p) => p && p.term);
 
     return (
-      <div className="mx-auto max-w-5xl px-4 py-6 space-y-4">
-        {/* Top Bar & Missions Checklist */}
-        <div className="rounded-3xl border border-slate-200 bg-white p-4 sm:p-5 shadow-xs space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveSession(null);
-                  setMessages([]);
-                  loadLobby();
-                }}
-                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" /> Đổi chủ đề
-              </button>
-              <div>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
-                    {activeSession.level}
-                  </span>
-                  <span className="rounded-full bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-[10px] font-bold text-indigo-700">
-                    {activeSession.engineUsed === 'gemini'
-                      ? `Gemini AI (${aiStatus.model})`
-                      : 'Offline Roleplay Coach'}
-                  </span>
-                  <span className="text-xs text-slate-500">· Vai đối thoại: {activeSession.persona}</span>
-                </div>
-                <h1 className="text-base sm:text-lg font-extrabold text-slate-900 mt-0.5">
-                  {activeSession.titleVi}
-                </h1>
+      <div className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-7 py-4 sm:py-6 space-y-4">
+        {/* Top Roleplay Studio Header (Exact Option1AIRoleplay.html) */}
+        <header className="rounded-2xl border-2 border-[#F0D5CB] bg-white px-4 sm:px-6 py-3.5 shadow-[0_4px_0_#F0D5CB] flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => {
+                setActiveSession(null);
+                setMessages([]);
+                loadLobby();
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#F0D5CB] bg-[#FFF1EC] px-3.5 py-2 text-xs font-headline font-bold text-[#261813] hover:border-[#B83B00] hover:text-[#8F2E00] transition shrink-0"
+            >
+              <ArrowLeft className="h-4 w-4" /> Thoát
+            </button>
+            <div className="min-w-0">
+              <h1 className="font-headline text-sm sm:text-base font-bold text-[#261813] truncate">
+                {activeSession.titleVi} ({activeSession.level})
+              </h1>
+              <div className="text-xs text-[#5A4138] truncate">
+                Tình huống thực tế · Lượt nói: {activeSession.turnCount || 0}
               </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setSpeechRate((r) => (r === 1 ? 0.75 : 1))}
-                className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100"
-                title="Đổi tốc độ giọng giáo viên AI"
-              >
-                Tốc độ: {speechRate === 1 ? '1.0x' : '0.75x'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setAutoSpeak((v) => !v)}
-                className={`rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition ${
-                  autoSpeak
-                    ? 'border-sky-200 bg-sky-50 text-sky-700'
-                    : 'border-slate-200 bg-white text-slate-500'
-                }`}
-              >
-                {autoSpeak ? 'Tự đọc: Bật' : 'Tự đọc: Tắt'}
-              </button>
-              {!isCompleted && (
-                <button
-                  type="button"
-                  disabled={completing}
-                  onClick={handleCompleteSession}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
-                >
-                  <Award className="h-3.5 w-3.5" />
-                  {completing ? 'Đang tổng kết...' : 'Kết thúc & Chấm điểm'}
-                </button>
-              )}
             </div>
           </div>
 
-          {/* 3 Mini Missions Strip */}
-          {missions.length > 0 && (
-            <div className="rounded-2xl border border-slate-100 bg-slate-50/80 p-3 space-y-1.5">
-              <div className="flex items-center justify-between text-[11px] font-bold text-slate-600">
-                <span>Nhiệm vụ giao tiếp ({doneMissions}/{missions.length} hoàn thành)</span>
-                <span>Lượt nói: {activeSession.turnCount || 0}</span>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                {missions.map((m, idx) => (
-                  <div
-                    key={m.id}
-                    className={`flex items-start gap-1.5 rounded-xl border px-2.5 py-2 text-xs ${
-                      m.completed
-                        ? 'border-emerald-200 bg-emerald-50 text-emerald-900 font-semibold'
-                        : 'border-slate-200 bg-white text-slate-600'
-                    }`}
-                  >
-                    <CheckCircle2
-                      className={`h-4 w-4 shrink-0 mt-0.5 ${
-                        m.completed ? 'text-emerald-600' : 'text-slate-300'
-                      }`}
-                    />
-                    <span>
-                      {idx + 1}. {m.textVi}
-                    </span>
-                  </div>
-                ))}
-              </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#CCFBF1] px-3 py-1.5 font-headline text-xs font-bold text-[#0F766E]">
+              <span className="h-2 w-2 rounded-full bg-[#0F766E]" />
+              <span>
+                {activeSession.engineUsed === 'gemini' ? 'Gemini AI 1–1' : 'Offline AI Coach'}
+              </span>
+            </span>
+            <div className="inline-flex items-center gap-1 bg-[#FFF1EC] px-2.5 py-1 rounded-xl border border-[#F0D5CB] text-xs font-bold text-[#261813]">
+              <button
+                type="button"
+                onClick={() => setAutoSpeak((v) => !v)}
+                className="inline-flex items-center gap-1 pr-1.5 hover:text-[#B83B00]"
+              >
+                <Volume2 className="h-3.5 w-3.5 text-[#B83B00]" />
+                <span>{autoSpeak ? 'Tự đọc' : 'Tắt đọc'}</span>
+              </button>
+              <span className="text-[#8E7166]">·</span>
+              <button
+                type="button"
+                onClick={() => setSpeechRate(1)}
+                className={`px-1.5 py-0.5 rounded-md ${
+                  speechRate === 1 ? 'bg-white border border-[#F0D5CB] text-[#B83B00]' : 'text-[#5A4138]'
+                }`}
+              >
+                1.0x
+              </button>
+              <button
+                type="button"
+                onClick={() => setSpeechRate(0.75)}
+                className={`px-1.5 py-0.5 rounded-md ${
+                  speechRate !== 1 ? 'bg-white border border-[#F0D5CB] text-[#B83B00]' : 'text-[#5A4138]'
+                }`}
+              >
+                0.75x
+              </button>
             </div>
-          )}
-        </div>
+            {!isCompleted && (
+              <button
+                type="button"
+                disabled={completing}
+                onClick={handleCompleteSession}
+                className="cosmos-btn cosmos-btn-nebula px-3.5 py-1.5 text-xs disabled:opacity-50"
+              >
+                <Award className="h-3.5 w-3.5" />
+                <span>{completing ? 'Đang tổng kết...' : 'Kết thúc & Chấm điểm'}</span>
+              </button>
+            )}
+          </div>
+        </header>
 
         {error && (
-          <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-medium text-rose-700">
+          <div className="rounded-xl border-2 border-[#BA1A1A]/35 bg-[#FFDAD6] px-4 py-2.5 text-xs font-bold text-[#93000A]">
             {error}
           </div>
         )}
         {fallbackNotice && (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900 flex items-center justify-between gap-2">
+          <div className="rounded-xl border-2 border-[#FCD34D] bg-[#FEF3C7] px-4 py-2.5 text-xs font-semibold text-[#92400E] flex items-center justify-between gap-2">
             <span>{fallbackNotice}</span>
             <button type="button" onClick={() => setFallbackNotice('')} className="font-bold">
               ✕
@@ -594,13 +573,13 @@ export default function ConversationPage() {
 
         {/* Scorecard when Completed */}
         {isCompleted && (
-          <div className="rounded-3xl border border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-indigo-50 p-6 shadow-sm space-y-4">
+          <div className="rounded-3xl border-2 border-[#0F766E]/35 bg-gradient-to-br from-[#CCFBF1]/50 via-white to-[#FFEDE7]/45 p-6 shadow-[0_6px_0_#CCFBF1] space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <div className="text-xs font-bold uppercase tracking-wider text-emerald-700">
+                <div className="text-xs font-black uppercase tracking-wider text-[#0F766E]">
                   Phiếu Tổng Kết Hội Thoại
                 </div>
-                <h2 className="text-xl font-extrabold text-slate-900">
+                <h2 className="font-headline text-xl font-extrabold text-[#261813]">
                   Hoàn thành tốt! Điểm tổng kết: {activeSession.summary.overallScore}/100
                 </h2>
               </div>
@@ -608,7 +587,7 @@ export default function ConversationPage() {
                 <button
                   type="button"
                   onClick={() => startScenario(activeSession.scenarioSlug)}
-                  className="rounded-xl border border-indigo-200 bg-white px-3.5 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-50"
+                  className="cosmos-btn cosmos-btn-outline px-3.5 py-2 text-xs"
                 >
                   Chơi lại tình huống này
                 </button>
@@ -618,7 +597,7 @@ export default function ConversationPage() {
                     setActiveSession(null);
                     setMessages([]);
                   }}
-                  className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700"
+                  className="cosmos-btn cosmos-btn-cobalt px-4 py-2 text-xs"
                 >
                   Chọn chủ đề khác
                 </button>
@@ -626,35 +605,35 @@ export default function ConversationPage() {
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="rounded-2xl border border-slate-200 bg-white p-3.5 text-center">
-                <div className="text-2xl font-extrabold text-emerald-600">
+              <div className="rounded-2xl border-2 border-[#F0D5CB] bg-white p-3.5 text-center">
+                <div className="text-2xl font-extrabold text-[#0F766E]">
                   {activeSession.summary.missionsCompleted}/{activeSession.summary.totalMissions}
                 </div>
-                <div className="text-[11px] text-slate-500">Nhiệm vụ đạt</div>
+                <div className="text-[11px] font-semibold text-[#5A4138]">Nhiệm vụ đạt</div>
               </div>
-              <div className="rounded-2xl border border-slate-200 bg-white p-3.5 text-center">
-                <div className="text-2xl font-extrabold text-indigo-600">
+              <div className="rounded-2xl border-2 border-[#F0D5CB] bg-white p-3.5 text-center">
+                <div className="text-2xl font-extrabold text-[#B83B00]">
                   {activeSession.summary.grammarScore}%
                 </div>
-                <div className="text-[11px] text-slate-500">Độ chuẩn câu</div>
+                <div className="text-[11px] font-semibold text-[#5A4138]">Độ chuẩn câu</div>
               </div>
-              <div className="rounded-2xl border border-slate-200 bg-white p-3.5 text-center">
-                <div className="text-2xl font-extrabold text-sky-600">
+              <div className="rounded-2xl border-2 border-[#F0D5CB] bg-white p-3.5 text-center">
+                <div className="text-2xl font-extrabold text-[#005DA8]">
                   {activeSession.summary.fluencyScore}%
                 </div>
-                <div className="text-[11px] text-slate-500">Độ trôi chảy</div>
+                <div className="text-[11px] font-semibold text-[#5A4138]">Độ trôi chảy</div>
               </div>
-              <div className="rounded-2xl border border-slate-200 bg-white p-3.5 text-center">
-                <div className="text-2xl font-extrabold text-violet-600">
+              <div className="rounded-2xl border-2 border-[#F0D5CB] bg-white p-3.5 text-center">
+                <div className="text-2xl font-extrabold text-[#92400E]">
                   {activeSession.summary.turnsCount} lượt
                 </div>
-                <div className="text-[11px] text-slate-500">Số lượt tương tác</div>
+                <div className="text-[11px] font-semibold text-[#5A4138]">Số lượt tương tác</div>
               </div>
             </div>
 
             {activeSession.summary.keyUpgrades?.length > 0 && (
               <div className="space-y-2">
-                <div className="text-xs font-bold text-slate-800">
+                <div className="text-xs font-extrabold text-[#261813]">
                   Tổng hợp nâng cấp câu bạn đã thực hành:
                 </div>
                 <div className="space-y-2">
@@ -664,16 +643,16 @@ export default function ConversationPage() {
                     return (
                       <div
                         key={i}
-                        className="rounded-2xl border border-slate-200 bg-white p-3 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                        className="rounded-2xl border-2 border-[#F0D5CB] bg-white p-3 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                       >
                         <div className="space-y-0.5">
-                          <div className="text-slate-500">
+                          <div className="text-[#8E7166]">
                             Bạn nói: <span className="italic">“{up.userSaid}”</span>
                           </div>
-                          <div className="font-bold text-emerald-700">
+                          <div className="font-bold text-[#0F766E]">
                             Bản xứ: “{up.nativeUpgrade}”
                           </div>
-                          <div className="text-slate-600">{up.explanationVi}</div>
+                          <div className="text-[#5A4138]">{up.explanationVi}</div>
                         </div>
                         {up.suggestedPhrase && (
                           <button
@@ -682,8 +661,8 @@ export default function ConversationPage() {
                             onClick={() => handleSavePhrase(up.suggestedPhrase)}
                             className={`shrink-0 inline-flex items-center gap-1 rounded-xl px-3 py-1.5 font-bold transition ${
                               saved
-                                ? 'bg-emerald-100 text-emerald-700'
-                                : 'border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100'
+                                ? 'bg-[#CCFBF1] text-[#0F766E]'
+                                : 'border-2 border-[#FFB599] bg-[#FFEDE7] text-[#8F2E00] hover:bg-[#B83B00] hover:text-white'
                             }`}
                           >
                             {saved ? <Check className="h-3.5 w-3.5" /> : <BookmarkPlus className="h-3.5 w-3.5" />}
@@ -699,22 +678,132 @@ export default function ConversationPage() {
           </div>
         )}
 
-        {/* Chat Thread */}
-        <div className="rounded-3xl border border-slate-200 bg-white p-4 sm:p-5 shadow-xs space-y-4 max-h-[520px] overflow-y-auto">
+        {/* Main Split Roleplay Workspace (4/8 Desktop Split — Exact Option1AIRoleplay.html) */}
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+          {/* LEFT SIDEBAR PANEL (4 cols): Persona + Vertical Missions Checklist + Saved Vocab */}
+          <aside className="xl:col-span-4 rounded-2xl border-2 border-[#F0D5CB] bg-white p-4 sm:p-5 shadow-[0_6px_0_#F0D5CB] flex flex-col gap-4">
+            {/* AI Partner Persona Card */}
+            <section className="rounded-xl bg-[#FFF1EC] border-2 border-[#F0D5CB] p-3.5 flex items-center gap-3">
+              <div className="w-11 h-11 rounded-full bg-[#005DA8] text-white font-headline text-base font-bold flex items-center justify-center shrink-0">
+                {personaInitial}
+              </div>
+              <div className="min-w-0">
+                <div className="font-headline text-sm font-bold text-[#261813] truncate">
+                  {activeSession.persona}
+                </div>
+                <div className="text-xs text-[#5A4138]">
+                  Giọng Anh-Mỹ rõ ràng · Phản hồi khích lệ
+                </div>
+              </div>
+            </section>
+
+            {/* 3 Interactive Roleplay Missions Checklist */}
+            {missions.length > 0 && (
+              <section
+                aria-label="Nhiệm vụ hội thoại"
+                className="rounded-xl bg-[#FFF8F6] border-2 border-[#F0D5CB] p-3.5 flex flex-col gap-2.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="font-headline text-xs font-bold uppercase tracking-wide text-[#261813]">
+                    Nhiệm vụ hội thoại
+                  </h2>
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#CCFBF1] text-[#0F766E] font-headline text-[11px] font-bold tabular-nums">
+                    {doneMissions}/{missions.length} hoàn thành
+                  </span>
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  {missions.map((m, idx) => {
+                    const isNextActive =
+                      !m.completed && missions.findIndex((item) => !item.completed) === idx;
+                    return (
+                      <div
+                        key={m.id}
+                        className={`rounded-xl border-2 p-2.5 flex items-start gap-2 text-xs transition ${
+                          m.completed
+                            ? 'bg-white border-[#0F766E]/35 text-[#0F766E] font-bold'
+                            : isNextActive
+                            ? 'bg-[#FFEDE7]/75 border-[#FFB599] text-[#261813] font-bold'
+                            : 'bg-white border-[#F0D5CB] text-[#5A4138] font-medium'
+                        }`}
+                      >
+                        <CheckCircle2
+                          className={`h-4 w-4 shrink-0 mt-0.5 ${
+                            m.completed
+                              ? 'text-[#0F766E]'
+                              : isNextActive
+                              ? 'text-[#B83B00]'
+                              : 'text-[#8E7166]/60'
+                          }`}
+                        />
+                        <span>
+                          {idx + 1}. {m.textVi}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
+            {/* Saved / Suggested Vocabulary from Conversation */}
+            <section
+              aria-label="Từ vựng từ cuộc hội thoại"
+              className="rounded-xl bg-[#FFF1EC] border-2 border-[#F0D5CB] p-3.5 flex flex-col gap-2"
+            >
+              <div className="font-headline text-[11px] font-bold uppercase tracking-wide text-[#5A4138]">
+                Từ vựng từ cuộc hội thoại
+              </div>
+              {conversationPhrases.length > 0 ? (
+                <div className="space-y-2">
+                  {conversationPhrases.slice(-3).map((ph, idx) => (
+                    <div
+                      key={`${ph.term}-${idx}`}
+                      className="rounded-lg bg-white border border-[#F0D5CB] p-2.5 flex items-center justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <div className="font-headline text-xs font-bold text-[#261813] truncate">
+                          {ph.term}
+                        </div>
+                        <div className="text-[11px] text-[#5A4138] truncate">{ph.meaningVi}</div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => speakEnglish(ph.term)}
+                        className="w-7 h-7 rounded-full bg-[#FFEDE7] text-[#B83B00] flex items-center justify-center shrink-0 hover:bg-[#B83B00] hover:text-white transition"
+                        title="Nghe phát âm"
+                      >
+                        <Volume2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-[#5A4138] leading-relaxed">
+                  Các cụm từ hay từ thẻ sửa câu <strong>Gentle Recast</strong> sẽ hiện ở đây để bạn bấm lưu 1 chạm vào Kho thẻ SRS.
+                </p>
+              )}
+            </section>
+          </aside>
+
+          {/* RIGHT WORKSPACE (8 cols): Chat Stream + Bottom Composer Dock */}
+          <div className="xl:col-span-8 flex flex-col gap-4">
+            {/* Chat Thread */}
+            <div className="rounded-2xl border-2 border-[#F0D5CB] bg-white p-4 sm:p-5 shadow-[0_6px_0_#F0D5CB] space-y-4 max-h-[500px] overflow-y-auto">
           {messages.map((msg) => {
             if (msg.role === 'assistant') {
               const showVi = Boolean(revealedVi[msg.id]);
               return (
                 <div key={msg.id} className="flex items-start gap-2.5 max-w-2xl">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-[#0F766E] text-white shadow-[0_3px_0_#0B5650]">
                     <Bot className="h-4 w-4" />
                   </span>
-                  <div className="rounded-2xl rounded-tl-xs border border-indigo-100 bg-indigo-50/60 px-4 py-3 space-y-2">
-                    <div className="text-sm font-semibold text-slate-900 leading-relaxed">
+                  <div className="rounded-2xl rounded-tl-xs border-2 border-[#F0D5CB] bg-[#FFF8F6] px-4 py-3 space-y-2">
+                    <div className="text-sm font-semibold text-[#261813] leading-relaxed">
                       {msg.contentEn}
                     </div>
                     {showVi && msg.contentVi && (
-                      <div className="text-xs text-slate-600 border-t border-indigo-100 pt-1.5">
+                      <div className="rounded-xl bg-[#FFF1EC] border border-[#F0D5CB] px-3 py-2 text-xs font-medium text-[#5A4138]">
                         → {msg.contentVi}
                       </div>
                     )}
@@ -722,9 +811,9 @@ export default function ConversationPage() {
                       <button
                         type="button"
                         onClick={() => speakTeacherLine(msg.contentEn)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:text-indigo-700"
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#F0D5CB] bg-white px-2.5 py-1 text-[11px] font-bold text-[#261813] hover:border-[#FFB599] hover:text-[#8F2E00]"
                       >
-                        <Volume2 className="h-3 w-3" /> Nghe
+                        <Volume2 className="h-3 w-3 text-[#B83B00]" /> Nghe
                       </button>
                       {msg.contentVi && (
                         <button
@@ -732,7 +821,7 @@ export default function ConversationPage() {
                           onClick={() =>
                             setRevealedVi((prev) => ({ ...prev, [msg.id]: !prev[msg.id] }))
                           }
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:text-indigo-700"
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#F0D5CB] bg-white px-2.5 py-1 text-[11px] font-bold text-[#5A4138] hover:border-[#005DA8]/40 hover:text-[#005DA8]"
                         >
                           <Languages className="h-3 w-3" /> {showVi ? 'Ẩn dịch' : 'Dịch Việt'}
                         </button>
@@ -750,36 +839,36 @@ export default function ConversationPage() {
             return (
               <div key={msg.id} className="flex flex-col items-end space-y-2">
                 <div className="flex items-start gap-2.5 max-w-2xl">
-                  <div className="rounded-2xl rounded-tr-xs bg-slate-900 px-4 py-2.5 text-sm font-medium text-white leading-relaxed">
+                  <div className="rounded-2xl rounded-tr-xs bg-[#B83B00] shadow-[0_3px_0_#8F2E00] px-4 py-2.5 text-sm font-semibold text-white leading-relaxed">
                     {msg.contentEn}
                   </div>
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-200 text-slate-700">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-[#FFEDE7] border border-[#FFB599] text-[#8F2E00]">
                     <User className="h-4 w-4" />
                   </span>
                 </div>
 
-                {/* Gentle Recast Inline Card */}
+                {/* Gentle Recast Inline Card (Option 1 Deep Teal / Warm Amber) */}
                 {fb && (
                   <div
-                    className={`max-w-2xl w-full rounded-2xl border p-3.5 text-xs space-y-2 ${
+                    className={`max-w-2xl w-full rounded-2xl border-2 bg-white p-3.5 text-xs space-y-2 ${
                       fb.isNatural
-                        ? 'border-emerald-200 bg-emerald-50/70 text-emerald-950'
-                        : 'border-amber-200 bg-amber-50/80 text-amber-950'
+                        ? 'border-[#0F766E]/40 shadow-[0_4px_0_#CCFBF1] text-[#261813]'
+                        : 'border-[#FCD34D] shadow-[0_4px_0_#FEF3C7] text-[#261813]'
                     }`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 font-bold">
-                        <Sparkles
-                          className={`h-3.5 w-3.5 ${
-                            fb.isNatural ? 'text-emerald-600' : 'text-amber-600'
-                          }`}
-                        />
+                      <span
+                        className={`inline-flex items-center gap-1.5 font-extrabold ${
+                          fb.isNatural ? 'text-[#0F766E]' : 'text-[#92400E]'
+                        }`}
+                      >
+                        <Sparkles className="h-3.5 w-3.5" />
                         {fb.isNatural
                           ? 'Góp ý từ Giáo viên AI · Tự nhiên & Chuẩn!'
-                          : 'Góp ý từ Giáo viên AI · Nâng cấp câu bản xứ hơn:'}
+                          : 'Gentle Recast · Nâng cấp câu bản xứ hơn:'}
                       </span>
                       {fb.grammarTip && (
-                        <span className="rounded-full bg-white/80 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700 border border-slate-200/70">
+                        <span className="rounded-full bg-[#EBF1FF] border border-[#005DA8]/25 px-2.5 py-0.5 text-[11px] font-bold text-[#005DA8]">
                           {fb.grammarTip}
                         </span>
                       )}
@@ -787,14 +876,14 @@ export default function ConversationPage() {
 
                     {!fb.isNatural && fb.nativeUpgrade && (
                       <div className="space-y-2">
-                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 border border-amber-200/70">
-                          <span className="font-bold text-slate-900 text-sm">
+                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#FFF8F6] px-3 py-2 border border-[#F0D5CB]">
+                          <span className="font-bold text-[#0F766E] text-sm">
                             “{fb.nativeUpgrade}”
                           </span>
                           <button
                             type="button"
                             onClick={() => speakSlow(fb.nativeUpgrade)}
-                            className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-2.5 py-1 text-[11px] font-bold text-indigo-700 hover:bg-indigo-100"
+                            className="inline-flex items-center gap-1 rounded-lg bg-[#FFEDE7] border border-[#FFB599] px-2.5 py-1 text-[11px] font-bold text-[#8F2E00] hover:bg-[#B83B00] hover:text-white transition"
                           >
                             <Volume2 className="h-3 w-3" /> Nghe chậm
                           </button>
@@ -803,12 +892,12 @@ export default function ConversationPage() {
                       </div>
                     )}
 
-                    {fb.explanationVi && <p className="leading-relaxed">{fb.explanationVi}</p>}
+                    {fb.explanationVi && <p className="leading-relaxed text-[#5A4138]">{fb.explanationVi}</p>}
 
                     {fb.suggestedPhrase && (
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-black/5">
-                        <span className="text-[11px] font-medium">
-                          Cụm từ đắt giá: <strong>{fb.suggestedPhrase.term}</strong> ({fb.suggestedPhrase.meaningVi})
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[#F0D5CB]">
+                        <span className="text-[11px] font-semibold text-[#5A4138]">
+                          Cụm từ đắt giá: <strong className="text-[#261813]">{fb.suggestedPhrase.term}</strong> ({fb.suggestedPhrase.meaningVi})
                         </span>
                         <button
                           type="button"
@@ -816,8 +905,8 @@ export default function ConversationPage() {
                           onClick={() => handleSavePhrase(fb.suggestedPhrase)}
                           className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
                             phraseSaved
-                              ? 'bg-emerald-600 text-white'
-                              : 'bg-white border border-indigo-200 text-indigo-700 hover:bg-indigo-50'
+                              ? 'bg-[#0F766E] text-white'
+                              : 'bg-[#FFEDE7] border border-[#FFB599] text-[#8F2E00] hover:bg-[#B83B00] hover:text-white'
                           }`}
                         >
                           {phraseSaved ? (
@@ -842,7 +931,7 @@ export default function ConversationPage() {
 
         {/* 3-Level Scaffolding + Voice/Text Input */}
         {!isCompleted && (
-          <div className="rounded-3xl border border-slate-200 bg-white p-4 shadow-xs space-y-3">
+          <div className="rounded-3xl border-2 border-[#F0D5CB] bg-white p-4 shadow-[0_6px_0_#F0D5CB] space-y-3">
             {/* Scaffolding Toggle & Content */}
             {latestHints && (
               <div className="space-y-2">
@@ -850,10 +939,10 @@ export default function ConversationPage() {
                   <button
                     type="button"
                     onClick={() => setHintLevel((lvl) => (lvl === 0 ? 1 : 0))}
-                    className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+                    className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold transition ${
                       hintLevel > 0
-                        ? 'bg-amber-500 text-white'
-                        : 'border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
+                        ? 'bg-[#D97706] text-white shadow-[0_2px_0_#B45309]'
+                        : 'border-2 border-[#FCD34D] bg-[#FEF3C7] text-[#92400E] hover:bg-[#FDE68A]/75'
                     }`}
                   >
                     <LifeBuoy className="h-3.5 w-3.5" />
@@ -861,7 +950,7 @@ export default function ConversationPage() {
                   </button>
 
                   {hintLevel > 0 && (
-                    <div className="flex gap-1 rounded-xl bg-slate-100 p-0.5 text-[11px] font-bold">
+                    <div className="flex gap-1 rounded-xl bg-[#FFF1EC] border border-[#F0D5CB] p-0.5 text-[11px] font-bold">
                       {[
                         { id: 1, label: 'Mức 1: Từ khóa' },
                         { id: 2, label: 'Mức 2: Khung câu' },
@@ -873,8 +962,8 @@ export default function ConversationPage() {
                           onClick={() => setHintLevel(h.id)}
                           className={`rounded-lg px-2.5 py-1 transition ${
                             hintLevel === h.id
-                              ? 'bg-white text-indigo-700 shadow-xs'
-                              : 'text-slate-600'
+                              ? 'bg-white text-[#8F2E00] shadow-xs'
+                              : 'text-[#5A4138]'
                           }`}
                         >
                           {h.label}
@@ -885,8 +974,8 @@ export default function ConversationPage() {
                 </div>
 
                 {hintLevel === 1 && (
-                  <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3 text-xs space-y-1.5">
-                    <div className="font-bold text-amber-900">Gợi ý từ khóa nên dùng lúc này (bấm để chèn):</div>
+                  <div className="rounded-2xl border-2 border-[#FCD34D] bg-[#FEF3C7]/60 p-3 text-xs space-y-1.5">
+                    <div className="font-bold text-[#92400E]">Gợi ý từ khóa nên dùng lúc này (bấm để chèn):</div>
                     <div className="flex flex-wrap gap-1.5">
                       {(latestHints.level1Keywords || []).map((kw) => (
                         <button
@@ -895,7 +984,7 @@ export default function ConversationPage() {
                           onClick={() =>
                             setInputText((prev) => (prev ? `${prev} ${kw}` : kw))
                           }
-                          className="rounded-lg border border-amber-300 bg-white px-2.5 py-1 font-semibold text-amber-900 hover:bg-amber-100"
+                          className="rounded-lg border border-[#FCD34D] bg-white px-2.5 py-1 font-bold text-[#92400E] hover:bg-[#FEF3C7]"
                         >
                           + {kw}
                         </button>
@@ -905,36 +994,36 @@ export default function ConversationPage() {
                 )}
 
                 {hintLevel === 2 && (
-                  <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3 text-xs space-y-1.5">
-                    <div className="font-bold text-amber-900">Khung câu gợi ý (chỉ cần điền chỗ trống):</div>
-                    <div className="font-semibold text-slate-900 text-sm">
+                  <div className="rounded-2xl border-2 border-[#FCD34D] bg-[#FEF3C7]/60 p-3 text-xs space-y-1.5">
+                    <div className="font-bold text-[#92400E]">Khung câu gợi ý (chỉ cần điền chỗ trống):</div>
+                    <div className="font-bold text-[#261813] text-sm">
                       “{latestHints.level2Frame}”
                     </div>
                   </div>
                 )}
 
                 {hintLevel === 3 && (
-                  <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3 text-xs space-y-2">
+                  <div className="rounded-2xl border-2 border-[#FCD34D] bg-[#FEF3C7]/60 p-3 text-xs space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-bold text-amber-900">Câu mẫu tự nhiên + Trọng âm:</span>
+                      <span className="font-bold text-[#92400E]">Câu mẫu tự nhiên + Trọng âm:</span>
                       <div className="flex gap-1.5">
                         <button
                           type="button"
                           onClick={() => speakSlow(latestHints.level3Model)}
-                          className="inline-flex items-center gap-1 rounded-lg bg-white border border-amber-300 px-2.5 py-1 font-bold text-slate-800 hover:bg-amber-100"
+                          className="inline-flex items-center gap-1 rounded-lg bg-white border border-[#FCD34D] px-2.5 py-1 font-bold text-[#261813] hover:bg-[#FEF3C7]"
                         >
                           <Volume2 className="h-3 w-3" /> Nghe chậm
                         </button>
                         <button
                           type="button"
                           onClick={() => setInputText(latestHints.level3Model)}
-                          className="rounded-lg bg-indigo-600 px-2.5 py-1 font-bold text-white hover:bg-indigo-700"
+                          className="rounded-lg bg-[#B83B00] px-2.5 py-1 font-bold text-white hover:bg-[#8F2E00]"
                         >
                           Dùng câu này
                         </button>
                       </div>
                     </div>
-                    <div className="text-sm font-bold text-slate-900">
+                    <div className="text-sm font-bold text-[#261813]">
                       “{latestHints.level3Model}”
                     </div>
                     <StressGuidePanel text={latestHints.level3Model} mode="sentence" compact />
@@ -944,13 +1033,22 @@ export default function ConversationPage() {
             )}
 
             {micError && (
-              <div className="flex items-center gap-1.5 text-xs text-rose-600">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#BA1A1A]">
                 <AlertCircle className="h-3.5 w-3.5 shrink-0" />
                 <span>{micError}</span>
               </div>
             )}
 
-            <form onSubmit={handleSend} className="flex items-center gap-2">
+            <form onSubmit={handleSend} className="flex flex-wrap sm:flex-nowrap items-center gap-2.5">
+              <input
+                type="text"
+                value={inputText}
+                disabled={sending}
+                onChange={(e) => setInputText(e.target.value)}
+                placeholder="Nhập câu trả lời bằng tiếng Anh hoặc nhấn micro để nói..."
+                className="flex-1 min-w-[200px] rounded-xl border-2 border-[#F0D5CB] bg-[#FFF8F6] px-4 py-2.5 text-sm text-[#261813] placeholder:text-[#8E7166] focus:border-[#B83B00] focus:bg-white focus:outline-none"
+              />
+
               <button
                 type="button"
                 disabled={transcribingVoice}
@@ -962,67 +1060,61 @@ export default function ConversationPage() {
                     ? 'Dừng thu giọng nói'
                     : 'Bấm để nói bằng tiếng Anh'
                 }
-                className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl transition disabled:opacity-60 ${
+                className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 font-headline text-xs font-bold transition disabled:opacity-60 shrink-0 ${
                   listening
-                    ? 'bg-rose-600 text-white animate-pulse ring-4 ring-rose-100'
-                    : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-rose-50 hover:text-rose-600'
+                    ? 'bg-[#BA1A1A] text-white shadow-[0_4px_0_#93000A] animate-pulse ring-4 ring-[#FFDAD6]'
+                    : 'bg-[#B83B00] text-white shadow-[0_4px_0_#8F2E00] hover:bg-[#9E3200] active:translate-y-[2px] active:shadow-none'
                 }`}
               >
                 {transcribingVoice ? (
-                  <Loader2 className="h-5 w-5 animate-spin text-indigo-600" />
+                  <Loader2 className="h-4 w-4 animate-spin" />
                 ) : listening ? (
-                  <MicOff className="h-5 w-5" />
+                  <MicOff className="h-4 w-4" />
                 ) : (
-                  <Mic className="h-5 w-5" />
+                  <Mic className="h-4 w-4" />
                 )}
+                <span>{listening ? 'Đang nghe...' : 'Nói tiếng Anh'}</span>
               </button>
-
-              <input
-                type="text"
-                value={inputText}
-                disabled={sending}
-                onChange={(e) => setInputText(e.target.value)}
-                placeholder="Bấm micro để nói hoặc nhập câu tiếng Anh của bạn..."
-                className="flex-1 rounded-2xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-sm text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
-              />
 
               <button
                 type="submit"
                 disabled={sending || !inputText.trim()}
-                className="inline-flex items-center gap-1.5 rounded-2xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white hover:bg-indigo-700 disabled:opacity-50"
+                aria-label="Gửi tin nhắn"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0F766E] text-white shadow-[0_4px_0_#0A524C] hover:bg-[#0B5650] active:translate-y-[2px] active:shadow-none transition disabled:opacity-50"
               >
                 {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                <span>Gửi</span>
               </button>
             </form>
           </div>
         )}
+          </div>
+        </div>
       </div>
     );
   }
 
-  // ==================== LOBBY VIEW ====================
+  // ==================== LOBBY VIEW (OPTION 1 WARM GAMIFICATION) ====================
   const filteredScenarios =
     levelFilter === 'all'
       ? scenarios
       : scenarios.filter((s) => s.level.toUpperCase().includes(levelFilter));
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 space-y-6">
+    <div className="mx-auto max-w-6xl px-4 py-7 space-y-6">
       {/* Header + Engine Status */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="cosmos-card p-5 sm:p-6 bg-gradient-to-br from-white via-[#FFF8F6] to-[#FFEDE7]/65 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 mb-2">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-[#0F766E]/30 bg-[#CCFBF1] px-3 py-1 text-xs font-extrabold text-[#0F766E] mb-2">
             <Bot className="h-3.5 w-3.5" />
             {geminiEnabled
               ? `Hybrid AI Active · Gemini (${aiStatus.model})`
               : 'Offline Roleplay Coach Ready · Có thể gắn Gemini Key bất cứ lúc nào'}
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 flex items-center gap-2.5">
-            <MessageSquareText className="h-7 w-7 text-emerald-600" />
+          <h1 className="font-headline text-2xl sm:text-3xl font-extrabold text-[#261813] flex items-center gap-2.5">
+            <MessageSquareText className="h-7 w-7 text-[#B83B00] shrink-0" />
             Phòng Luyện Giao Tiếp AI 1–1 theo Chủ Đề
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm font-medium text-[#5A4138]">
             Nhập vai tình huống đời sống &amp; công việc A1 → C1, nói rảnh tay qua micro, phao cứu nguy 3 mức và sửa câu bản xứ kèm trọng âm.
           </p>
         </div>
@@ -1031,10 +1123,10 @@ export default function ConversationPage() {
           <button
             type="button"
             onClick={() => setKeyModalOpen(true)}
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2.5 text-xs font-bold transition ${
+            className={`inline-flex items-center gap-1.5 rounded-2xl border-2 px-3.5 py-2.5 text-xs font-extrabold transition ${
               geminiEnabled
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-                : 'border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100'
+                ? 'border-[#0F766E]/35 bg-[#CCFBF1] text-[#0F766E] hover:brightness-95'
+                : 'border-[#F0D5CB] bg-white text-[#5A4138] hover:bg-[#FFF1EC]'
             }`}
           >
             <KeyRound className="h-4 w-4" />
@@ -1043,7 +1135,7 @@ export default function ConversationPage() {
           <button
             type="button"
             onClick={() => setShowCustomForm((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-indigo-700"
+            className="cosmos-btn cosmos-btn-cobalt px-4 py-2.5 text-xs uppercase"
           >
             <Plus className="h-4 w-4" />
             Tự tạo tình huống riêng
@@ -1055,17 +1147,17 @@ export default function ConversationPage() {
       {showCustomForm && (
         <form
           onSubmit={handleStartCustom}
-          className="rounded-3xl border border-indigo-200 bg-indigo-50/50 p-5 sm:p-6 space-y-4"
+          className="rounded-3xl border-2 border-[#FFB599] bg-[#FFEDE7]/55 p-5 sm:p-6 space-y-4 shadow-[0_4px_0_#FFB599]"
         >
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-extrabold text-indigo-950 flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-indigo-600" />
+            <h2 className="text-base font-extrabold text-[#8F2E00] flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-[#B83B00]" />
               Thiết kế Tình huống Nhập vai Tự do
             </h2>
             <button
               type="button"
               onClick={() => setShowCustomForm(false)}
-              className="rounded-lg p-1 text-slate-400 hover:bg-white hover:text-slate-700"
+              className="rounded-lg p-1 text-[#8E7166] hover:bg-white hover:text-[#261813]"
             >
               <X className="h-4 w-4" />
             </button>
@@ -1073,7 +1165,7 @@ export default function ConversationPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="sm:col-span-2">
-              <label className="block text-xs font-bold text-slate-700 mb-1">
+              <label className="block text-xs font-bold text-[#5A4138] mb-1">
                 Chủ đề muốn luyện
               </label>
               <input
@@ -1082,15 +1174,15 @@ export default function ConversationPage() {
                 value={customTopic}
                 onChange={(e) => setCustomTopic(e.target.value)}
                 placeholder="Vd: Báo cáo tiến độ với khách hàng Nhật, Khám bệnh ở phòng khám..."
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-xl border-2 border-[#F0D5CB] bg-white px-3 py-2 text-sm text-[#261813] focus:border-[#B83B00] focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Trình độ mục tiêu</label>
+              <label className="block text-xs font-bold text-[#5A4138] mb-1">Trình độ mục tiêu</label>
               <select
                 value={customLevel}
                 onChange={(e) => setCustomLevel(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-xl border-2 border-[#F0D5CB] bg-white px-3 py-2 text-sm text-[#261813] focus:border-[#B83B00] focus:outline-none"
               >
                 {['A1', 'A2', 'B1', 'B2', 'C1'].map((lv) => (
                   <option key={lv} value={lv}>
@@ -1103,7 +1195,7 @@ export default function ConversationPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
+              <label className="block text-xs font-bold text-[#5A4138] mb-1">
                 Vai của AI Coach (tùy chọn)
               </label>
               <input
@@ -1111,11 +1203,11 @@ export default function ConversationPage() {
                 value={customPersona}
                 onChange={(e) => setCustomPersona(e.target.value)}
                 placeholder="Vd: Khách hàng kỹ tính, Lễ tân sân bay..."
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-xl border-2 border-[#F0D5CB] bg-white px-3 py-2 text-sm text-[#261813] focus:border-[#B83B00] focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
+              <label className="block text-xs font-bold text-[#5A4138] mb-1">
                 Bối cảnh chi tiết (tùy chọn)
               </label>
               <input
@@ -1123,7 +1215,7 @@ export default function ConversationPage() {
                 value={customContext}
                 onChange={(e) => setCustomContext(e.target.value)}
                 placeholder="Vd: Cần xin gia hạn deadline thêm 2 ngày..."
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-xl border-2 border-[#F0D5CB] bg-white px-3 py-2 text-sm text-[#261813] focus:border-[#B83B00] focus:outline-none"
               />
             </div>
           </div>
@@ -1131,7 +1223,7 @@ export default function ConversationPage() {
           <div className="flex justify-end gap-2">
             <button
               type="submit"
-              className="rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-indigo-700"
+              className="cosmos-btn cosmos-btn-cobalt px-5 py-2.5 text-xs uppercase"
             >
               Tạo phòng &amp; Bắt đầu nói ngay →
             </button>
@@ -1140,7 +1232,7 @@ export default function ConversationPage() {
       )}
 
       {error && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        <div className="rounded-xl border-2 border-[#BA1A1A]/35 bg-[#FFDAD6] px-4 py-3 text-sm font-semibold text-[#93000A]">
           {error}
         </div>
       )}
@@ -1152,10 +1244,10 @@ export default function ConversationPage() {
             key={lv}
             type="button"
             onClick={() => setLevelFilter(lv)}
-            className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
+            className={`rounded-xl px-3.5 py-1.5 text-xs font-extrabold transition ${
               levelFilter === lv
-                ? 'bg-slate-900 text-white'
-                : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
+                ? 'bg-[#B83B00] text-white shadow-[0_2px_0_#8F2E00]'
+                : 'border-2 border-[#F0D5CB] bg-white text-[#5A4138] hover:bg-[#FFF1EC]'
             }`}
           >
             {lv === 'all' ? 'Tất cả trình độ (A1 → C1)' : lv}
@@ -1167,7 +1259,7 @@ export default function ConversationPage() {
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {[1, 2, 3, 4, 5, 6].map((n) => (
-            <div key={n} className="h-64 rounded-3xl bg-slate-200 animate-pulse" />
+            <div key={n} className="h-64 rounded-3xl bg-[#FFE9E2] animate-pulse" />
           ))}
         </div>
       ) : (
@@ -1175,22 +1267,22 @@ export default function ConversationPage() {
           {filteredScenarios.map((sc) => (
             <div
               key={sc.slug}
-              className="flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-5 shadow-xs hover:border-emerald-300 hover:shadow-md transition"
+              className="cosmos-card cosmos-card-hover flex flex-col justify-between p-5"
             >
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
+                  <span className="rounded-full bg-[#CCFBF1] border border-[#0F766E]/25 px-2.5 py-0.5 text-[11px] font-extrabold text-[#0F766E]">
                     {sc.level} · {sc.topic}
                   </span>
                 </div>
                 <div>
-                  <h3 className="text-base font-extrabold text-slate-900">{sc.titleVi}</h3>
-                  <div className="text-xs font-medium text-slate-400">{sc.titleEn}</div>
+                  <h3 className="font-headline text-base font-extrabold text-[#261813]">{sc.titleVi}</h3>
+                  <div className="text-xs font-semibold text-[#8E7166]">{sc.titleEn}</div>
                 </div>
-                <p className="text-xs text-slate-600 leading-relaxed">{sc.descriptionVi}</p>
+                <p className="text-xs font-medium text-[#5A4138] leading-relaxed">{sc.descriptionVi}</p>
 
-                <div className="rounded-2xl bg-slate-50 border border-slate-100 p-3 space-y-1 text-[11px] text-slate-600">
-                  <div className="font-bold text-slate-700">3 Nhiệm vụ trong buổi nói:</div>
+                <div className="rounded-2xl bg-[#FFF8F6] border border-[#F0D5CB] p-3 space-y-1 text-[11px] text-[#5A4138]">
+                  <div className="font-extrabold text-[#261813]">3 Nhiệm vụ trong buổi nói:</div>
                   {sc.missions.map((m, idx) => (
                     <div key={m.id} className="truncate">
                       {idx + 1}. {m.textVi}
@@ -1202,7 +1294,7 @@ export default function ConversationPage() {
               <button
                 type="button"
                 onClick={() => startScenario(sc.slug)}
-                className="mt-4 w-full rounded-xl bg-emerald-600 py-2.5 text-xs font-bold text-white hover:bg-emerald-700 transition"
+                className="mt-4 w-full cosmos-btn cosmos-btn-nebula py-2.5 text-xs"
               >
                 Bắt đầu nhập vai ({sc.persona.split('—')[0].trim()}) →
               </button>
@@ -1213,8 +1305,8 @@ export default function ConversationPage() {
 
       {/* Recent Conversation History */}
       {sessions.length > 0 && (
-        <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
-          <h2 className="text-base font-extrabold text-slate-900">
+        <section className="cosmos-card p-5 space-y-3">
+          <h2 className="font-headline text-base font-extrabold text-[#261813]">
             Lịch sử hội thoại gần đây ({sessions.length})
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -1230,36 +1322,36 @@ export default function ConversationPage() {
                     openExistingSession(s.id);
                   }
                 }}
-                className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 p-3.5 cursor-pointer hover:border-indigo-300 hover:bg-indigo-50/20 transition"
+                className="flex items-center justify-between gap-3 rounded-2xl border-2 border-[#F0D5CB] bg-[#FFF8F6]/60 p-3.5 cursor-pointer hover:border-[#FFB599] hover:bg-[#FFEDE7]/45 transition"
               >
                 <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-bold mb-1">
-                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-700">
+                  <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-extrabold mb-1">
+                    <span className="rounded-full bg-[#FFF1EC] border border-[#F0D5CB] px-2 py-0.5 text-[#5A4138]">
                       {s.level}
                     </span>
                     <span
                       className={`rounded-full px-2 py-0.5 ${
                         s.status === 'completed'
-                          ? 'bg-emerald-100 text-emerald-700'
-                          : 'bg-amber-100 text-amber-800'
+                          ? 'bg-[#CCFBF1] text-[#0F766E]'
+                          : 'bg-[#FEF3C7] text-[#92400E]'
                       }`}
                     >
                       {s.status === 'completed'
                         ? `Hoàn thành · ${s.summary?.overallScore ?? 0}/100`
                         : 'Đang trò chuyện'}
                     </span>
-                    <span className="text-slate-400">{s.turnCount} lượt</span>
+                    <span className="text-[#8E7166]">{s.turnCount} lượt</span>
                   </div>
-                  <div className="truncate text-sm font-bold text-slate-900">{s.titleVi}</div>
+                  <div className="truncate text-sm font-extrabold text-[#261813]">{s.titleVi}</div>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
-                  <span className="text-xs font-semibold text-indigo-600">
+                  <span className="text-xs font-extrabold text-[#B83B00]">
                     {s.status === 'completed' ? 'Xem lại' : 'Tiếp tục'}
                   </span>
                   <button
                     type="button"
                     onClick={(e) => handleDeleteSession(e, s.id)}
-                    className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                    className="rounded-lg p-1.5 text-[#8E7166] hover:bg-[#FFDAD6] hover:text-[#BA1A1A]"
                     title="Xóa"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -1273,23 +1365,23 @@ export default function ConversationPage() {
 
       {/* Modal: Gemini Key Config */}
       {keyModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#261813]/45 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-3xl border-2 border-[#F0D5CB] bg-white p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
-                <KeyRound className="h-5 w-5 text-indigo-600" />
+              <h3 className="text-base font-extrabold text-[#261813] flex items-center gap-2">
+                <KeyRound className="h-5 w-5 text-[#B83B00]" />
                 Cấu hình Gemini API Key
               </h3>
               <button
                 type="button"
                 onClick={() => setKeyModalOpen(false)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"
+                className="rounded-lg p-1 text-[#8E7166] hover:bg-[#FFF1EC]"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              Nhập Gemini API Key (tạo miễn phí tại Google AI Studio) để Giáo viên AI trò chuyện tự do thông minh hơn bằng model <code className="font-mono font-bold">{aiStatus.model}</code>. Nếu bỏ trống, app vẫn chạy mượt bằng Offline Coach.
+            <p className="text-xs text-[#5A4138] leading-relaxed">
+              Nhập Gemini API Key (tạo miễn phí tại Google AI Studio) để Giáo viên AI trò chuyện tự do thông minh hơn bằng model <code className="font-mono font-bold text-[#0F766E]">{aiStatus.model}</code>. Nếu bỏ trống, app vẫn chạy mượt bằng Offline Coach.
             </p>
             <form onSubmit={handleSaveGeminiKey} className="space-y-3">
               <input
@@ -1297,7 +1389,7 @@ export default function ConversationPage() {
                 value={geminiKeyDraft}
                 onChange={(e) => setGeminiKeyDraft(e.target.value)}
                 placeholder="AIzaSy..."
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-mono focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-xl border-2 border-[#F0D5CB] px-3 py-2 text-sm font-mono text-[#261813] focus:border-[#B83B00] focus:outline-none"
               />
               <div className="flex justify-end gap-2">
                 <button
@@ -1308,13 +1400,13 @@ export default function ConversationPage() {
                     setHasStoredKey(false);
                     setKeyModalOpen(false);
                   }}
-                  className="rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                  className="cosmos-btn cosmos-btn-outline px-3.5 py-2 text-xs"
                 >
                   Xóa key
                 </button>
                 <button
                   type="submit"
-                  className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700"
+                  className="cosmos-btn cosmos-btn-cobalt px-4 py-2 text-xs"
                 >
                   Lưu &amp; Áp dụng
                 </button>

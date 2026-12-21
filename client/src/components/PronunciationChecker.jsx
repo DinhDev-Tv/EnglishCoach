@@ -512,26 +512,26 @@ export default function PronunciationChecker({
       : 'bg-rose-100 text-rose-800 border-rose-300';
 
   return (
-    <div className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm space-y-4">
+    <div className="rounded-3xl border-2 border-[#F0D5CB] bg-white p-5 sm:p-6 shadow-[0_6px_0_#F0D5CB] space-y-4">
       {/* Header + Target Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FFEDE7] border border-[#FFB599] text-[#B83B00]">
             <Mic className="h-4 w-4" />
           </span>
           <div>
-            <h3 className="text-sm font-bold text-slate-900">Kiểm tra phát âm &amp; Luyện nói</h3>
-            <p className="text-[11px] text-slate-500">Đọc thành tiếng để chấm điểm từng từ</p>
+            <h3 className="text-sm font-extrabold text-[#261813]">Kiểm tra phát âm &amp; Luyện nói</h3>
+            <p className="text-[11px] font-medium text-[#5A4138]">Đọc thành tiếng để chấm điểm từng từ</p>
           </div>
         </div>
 
         {card?.exampleEn && onTargetModeChange && (
-          <div className="flex rounded-xl bg-slate-100 p-0.5 text-[11px] font-semibold">
+          <div className="flex rounded-xl bg-[#FFF1EC] border border-[#F0D5CB] p-0.5 text-[11px] font-bold">
             <button
               type="button"
               onClick={() => onTargetModeChange('term')}
               className={`rounded-lg px-2.5 py-1 transition ${
-                targetMode === 'term' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600'
+                targetMode === 'term' ? 'bg-white text-[#8F2E00] shadow-xs' : 'text-[#5A4138]'
               }`}
             >
               Cụm từ
@@ -540,7 +540,7 @@ export default function PronunciationChecker({
               type="button"
               onClick={() => onTargetModeChange('sentence')}
               className={`rounded-lg px-2.5 py-1 transition ${
-                targetMode === 'sentence' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600'
+                targetMode === 'sentence' ? 'bg-white text-[#8F2E00] shadow-xs' : 'text-[#5A4138]'
               }`}
             >
               Câu ví dụ
@@ -551,8 +551,8 @@ export default function PronunciationChecker({
 
       {/* Insecure HTTP Notice */}
       {!secureOrigin && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-900 flex items-start gap-2">
-          <AlertCircle className="h-4 w-4 shrink-0 text-amber-600 mt-0.5" />
+        <div className="rounded-xl border border-[#FCD34D] bg-[#FEF3C7]/75 px-3 py-2 text-[11px] text-[#92400E] flex items-start gap-2">
+          <AlertCircle className="h-4 w-4 shrink-0 text-[#D97706] mt-0.5" />
           <span>
             Bạn đang truy cập qua <code className="font-mono font-bold">http://</code>. iPhone/Safari chỉ cấp quyền Micro khi mở qua <code className="font-mono font-bold">https://</code>. Trong lúc chưa bật HTTPS, bạn vẫn có thể bấm nút <strong>Nghe mẫu</strong> bình thường và dùng ô <strong>Micro 🎙️ bàn phím iPhone</strong> bên dưới để chấm phát âm!
           </span>
@@ -560,15 +560,15 @@ export default function PronunciationChecker({
       )}
 
       {/* Target Phrase Display + Listen Buttons */}
-      <div className="rounded-2xl border border-slate-100 bg-slate-50/80 p-3.5 space-y-2.5">
-        <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+      <div className="rounded-2xl border-2 border-[#F0D5CB] bg-[#FFF8F6] p-3.5 space-y-2.5">
+        <div className="text-[11px] font-black uppercase tracking-wider text-[#8E7166]">
           {targetMode === 'sentence' ? 'Đọc cả câu mẫu' : 'Đọc chuẩn cụm từ'}
         </div>
-        <div className={`${compact ? 'text-base' : 'text-lg'} font-extrabold text-slate-900 leading-snug`}>
+        <div className={`${compact ? 'text-base' : 'text-lg'} font-headline font-extrabold text-[#261813] leading-snug`}>
           {targetText}
         </div>
         {targetMode === 'term' && card?.phonetic && (
-          <div className="font-mono text-xs text-indigo-600">{card.phonetic}</div>
+          <div className="font-mono text-xs font-semibold text-[#0F766E]">{card.phonetic}</div>
         )}
 
         <StressGuidePanel
@@ -582,25 +582,25 @@ export default function PronunciationChecker({
           <button
             type="button"
             onClick={() => speakEnglish(targetText)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-indigo-300 hover:text-indigo-700"
+            className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#F0D5CB] bg-white px-3 py-1.5 text-xs font-bold text-[#261813] hover:border-[#FFB599] hover:text-[#8F2E00] transition"
           >
-            <Volume2 className="h-3.5 w-3.5" /> Nghe mẫu (1.0x)
+            <Volume2 className="h-3.5 w-3.5 text-[#B83B00]" /> Nghe mẫu (1.0x)
           </button>
           <button
             type="button"
             onClick={() => speakSlow(targetText)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-indigo-300 hover:text-indigo-700"
+            className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#F0D5CB] bg-white px-3 py-1.5 text-xs font-bold text-[#5A4138] hover:border-[#FCD34D] hover:text-[#92400E] transition"
           >
-            <Volume2 className="h-3.5 w-3.5 text-amber-600" /> Nghe chậm (0.7x)
+            <Volume2 className="h-3.5 w-3.5 text-[#D97706]" /> Nghe chậm (0.7x)
           </button>
         </div>
       </div>
 
       {/* Pre-speaking Phoneme Watch-out */}
       {previewTips.length > 0 && !result && !listening && (
-        <div className="rounded-xl border border-amber-200/80 bg-amber-50/70 px-3 py-2 text-[11px] text-amber-900 space-y-1">
+        <div className="rounded-xl border border-[#FCD34D] bg-[#FEF3C7]/70 px-3 py-2 text-[11px] text-[#92400E] space-y-1">
           <div className="font-bold flex items-center gap-1">
-            <Sparkles className="h-3 w-3 text-amber-600" /> Lưu ý âm khó trước khi đọc:
+            <Sparkles className="h-3 w-3 text-[#D97706]" /> Lưu ý âm khó trước khi đọc:
           </div>
           {previewTips.map((t, i) => (
             <div key={i}>• {t}</div>
@@ -608,51 +608,58 @@ export default function PronunciationChecker({
         </div>
       )}
 
-      {/* Mic Action + Live Visualizer */}
-      <div className="flex flex-col items-center gap-3 py-1">
+      {/* Option 1 Prominent Circular Microphone CTA + Live Visualizer */}
+      <div className="rounded-2xl bg-[#FFEDE7]/65 border-2 border-[#FFB599] p-5 flex flex-col items-center gap-3 text-center">
         <button
           type="button"
           disabled={transcribing}
           onClick={startListening}
-          className={`w-full inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-bold shadow-sm transition disabled:opacity-60 ${
+          aria-label={listening ? 'Dừng ghi âm' : 'Nhấn để đọc'}
+          className={`w-20 h-20 rounded-full flex items-center justify-center text-white transition-all disabled:opacity-60 active:translate-y-[2px] ${
             listening
-              ? 'bg-rose-600 text-white hover:bg-rose-700 ring-4 ring-rose-100'
-              : 'bg-slate-900 text-white hover:bg-indigo-600'
+              ? 'bg-[#BA1A1A] shadow-[0_5px_0_#93000A] ring-4 ring-[#FFDAD6] animate-pulse'
+              : 'bg-[#B83B00] shadow-[0_5px_0_#8F2E00] hover:bg-[#8F2E00]'
           }`}
         >
           {transcribing ? (
-            <>
-              <Loader2 className="h-4 w-4 animate-spin" />
-              Đang phân tích giọng đọc của bạn...
-            </>
+            <Loader2 className="h-8 w-8 animate-spin" />
           ) : listening ? (
-            <>
-              <Square className="h-4 w-4 fill-current" />
-              {!SpeechRecognitionCtor || (iosDevice && iosThirdParty)
-                ? 'Đang ghi âm... Bấm để dừng & chấm'
-                : 'Đang nghe... Nhấn để dừng'}
-            </>
+            <Square className="h-7 w-7 fill-current" />
           ) : (
-            <>
-              <Mic className="h-4 w-4" />
-              {result ? 'Đọc lại để chấm lại (Phím M)' : 'Bấm để đọc & kiểm tra (Phím M)'}
-            </>
+            <Mic className="h-9 w-9" />
           )}
         </button>
 
+        <div className="space-y-0.5">
+          <div className="font-headline text-sm font-bold text-[#261813]">
+            {transcribing
+              ? 'Đang phân tích giọng đọc...'
+              : listening
+              ? !SpeechRecognitionCtor || (iosDevice && iosThirdParty)
+                ? 'Đang ghi âm... Chạm để dừng & chấm'
+                : 'Đang nghe... Chạm để dừng'
+              : result
+              ? 'Nhấn để đọc lại (Phím M)'
+              : 'Nhấn để đọc (Phím M)'}
+          </div>
+          <p className="text-[11px] font-medium text-[#5A4138]">
+            AI sẽ chấm độ rõ âm đuôi và ngữ điệu tự nhiên của bạn.
+          </p>
+        </div>
+
         {listening && (
-          <div className="w-full space-y-2">
+          <div className="w-full space-y-2 pt-1">
             <div className="flex h-8 items-end justify-center gap-1">
               {bars.map((h, i) => (
                 <span
                   key={i}
-                  className="w-1.5 rounded-full bg-rose-500 transition-all duration-75"
+                  className="w-1.5 rounded-full bg-[#B83B00] transition-all duration-75"
                   style={{ height: `${Math.max(20, h)}%` }}
                 />
               ))}
             </div>
             {interimText && (
-              <div className="rounded-xl bg-slate-100 px-3 py-1.5 text-center text-xs text-slate-700 italic">
+              <div className="rounded-xl bg-white border border-[#F0D5CB] px-3 py-1.5 text-center text-xs text-[#261813] italic">
                 “{interimText}”
               </div>
             )}

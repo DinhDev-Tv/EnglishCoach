@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
   Award,
@@ -157,11 +157,24 @@ const COLLECTION_BANNER_META = {
   }
 };
 
+const VALID_COLLECTIONS = new Set(['all', 'toeic600', 'ielts', 'roadmap', 'it', 'phrasal', 'studied']);
+
 export default function DecksPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialCollection = VALID_COLLECTIONS.has(searchParams.get('collection'))
+    ? searchParams.get('collection')
+    : 'all';
   const [allDecks, setAllDecks] = useState([]);
   const [summary, setSummary] = useState(null);
   const [search, setSearch] = useState('');
-  const [collection, setCollection] = useState('all'); // all | toeic600 | ielts | roadmap | it | phrasal | studied
+  const [collection, setCollection] = useState(initialCollection); // all | toeic600 | ielts | roadmap | it | phrasal | studied
+
+  useEffect(() => {
+    const qp = searchParams.get('collection');
+    if (qp && VALID_COLLECTIONS.has(qp) && qp !== collection) {
+      setCollection(qp);
+    }
+  }, [searchParams]);
   const [cefrFilter, setCefrFilter] = useState('all');
   const [reviewGameMode, setReviewGameMode] = useState('flashcards');
   const [barScope, setBarScope] = useState('all');
@@ -412,22 +425,22 @@ export default function DecksPage() {
         selectedDeckIds.length > 0 ? 'pb-44 lg:pb-32' : 'pb-16'
       }`}
     >
-      {/* ==================== COSMOS LIBRARY HERO HEADER ==================== */}
-      <section className="cosmos-card p-4 sm:p-6 bg-gradient-to-br from-white via-[#F8FAFC] to-[#EFF6FF] space-y-4">
+      {/* ==================== COSMOS LIBRARY HERO HEADER (OPTION 1 WARM) ==================== */}
+      <section className="cosmos-card p-4 sm:p-6 bg-gradient-to-br from-white via-[#FFF8F6] to-[#FFEDE7]/75 space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1 rounded-lg bg-[#2563EB] px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider text-white">
+              <span className="inline-flex items-center gap-1 rounded-lg bg-[#B83B00] px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider text-white">
                 <Sparkles className="h-3 w-3" /> Kho Từ Vựng Chuẩn Quốc Tế
               </span>
               <span className="rounded-lg bg-[#FEF3C7] border border-[#FCD34D] px-2.5 py-0.5 text-[11px] font-extrabold text-[#92400E]">
                 {collectionStats.all.deckCount} bộ · {collectionStats.all.cardCount.toLocaleString('vi-VN')} cụm từ
               </span>
             </div>
-            <h1 className="text-xl sm:text-3xl font-black text-[#0F172A] tracking-tight">
+            <h1 className="font-headline text-xl sm:text-3xl font-black text-[#261813] tracking-tight">
               Thư Viện Bộ Thẻ Flashcards &amp; Quick Games
             </h1>
-            <p className="text-xs sm:text-sm font-semibold text-[#64748B] max-w-2xl">
+            <p className="text-xs sm:text-sm font-semibold text-[#5A4138] max-w-2xl">
               Gom trọn <strong>600 Từ TOEIC (500–700+)</strong>, <strong>IELTS 6.5–7.5 (AWL)</strong>,{' '}
               <strong>36 Unit Lộ trình Oxford (720 từ)</strong>, <strong>IT English Pro</strong> &amp;{' '}
               <strong>Oxford Phrasal Verbs / Cambridge Idioms</strong>. Tích chọn nhiều bộ để chơi game ôn gộp ngay!
@@ -440,7 +453,7 @@ export default function DecksPage() {
               onClick={() => setShowQuickReviewHub((v) => !v)}
               className="cosmos-btn cosmos-btn-outline px-4 py-2.5 text-xs uppercase"
             >
-              <Layers className="h-4 w-4 text-[#2563EB]" />
+              <Layers className="h-4 w-4 text-[#B83B00]" />
               <span>Ôn gộp &amp; Games</span>
               <ChevronDown className={`h-4 w-4 transition-transform ${showQuickReviewHub ? 'rotate-180' : ''}`} />
             </button>

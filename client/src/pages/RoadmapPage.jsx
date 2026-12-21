@@ -1,104 +1,66 @@
-import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowRight,
-  BookText,
+  BellRing,
+  Bot,
   Check,
-  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Compass,
   FastForward,
-  Gift,
+  Flame,
+  HelpCircle,
+  Layers,
   Loader2,
   Lock,
+  Mic,
+  Play,
   SlidersHorizontal,
   Sparkles,
   Star,
+  TrendingUp,
+  Trophy,
+  Volume2,
   X
 } from 'lucide-react';
 import { api } from '../api/client';
-import {
-  CometStreakIcon,
-  NavRadarIcon,
-  NodeGrammarIcon,
-  NodeListeningIcon,
-  NodeMilestoneIcon,
-  NodeSpeakingIcon,
-  NodeTechIcon,
-  NodeVocabIcon,
-  PlanetEmblem,
-  RankOrbitIcon,
-  RocketCompanion,
-  StarEnergyIcon
-} from '../components/CosmosIcons';
+import PartOfSpeechBadge from '../components/PartOfSpeechBadge';
+import { useAuth } from '../context/AuthContext';
+import { speakEnglish } from '../utils/speech';
 
-// Original EnglishCoach Cosmic Orbit Palette (Cobalt, Nebula Violet, Aurora Cyan)
-const UNIT_ORBIT_PALETTES = [
-  {
-    name: 'cobalt',
-    bg: '#2563EB',
-    bevel: '#1D4ED8',
-    ring: '#3B82F6',
-    text: '#1D4ED8',
-    popoverBg: 'bg-[#2563EB]',
-    popoverBorder: 'border-[#1D4ED8]',
-    caretColor: '#2563EB',
-    btnText: 'text-[#1D4ED8]',
-    rocketVariant: 'launch',
-    quote: 'Phóng từng chặng 5 phút!'
-  },
-  {
-    name: 'nebula',
-    bg: '#7C3AED',
-    bevel: '#5B21B6',
-    ring: '#8B5CF6',
-    text: '#6D28D9',
-    popoverBg: 'bg-[#7C3AED]',
-    popoverBorder: 'border-[#5B21B6]',
-    caretColor: '#7C3AED',
-    btnText: 'text-[#6D28D9]',
-    rocketVariant: 'orbit',
-    quote: 'Giữ quỹ đạo cực chuẩn!'
-  },
-  {
-    name: 'aurora',
-    bg: '#0891B2',
-    bevel: '#155E75',
-    ring: '#06B6D4',
-    text: '#0E7490',
-    popoverBg: 'bg-[#0891B2]',
-    popoverBorder: 'border-[#155E75]',
-    caretColor: '#0891B2',
-    btnText: 'text-[#0E7490]',
-    rocketVariant: 'scan',
-    quote: 'Đang chạm gần mục tiêu!'
-  }
-];
+function isToeic600Deck(deck) {
+  return (
+    deck.category === 'TOEIC 600' ||
+    String(deck.level || '').toUpperCase().includes('TOEIC') ||
+    String(deck.title || '').includes('[TOEIC 600')
+  );
+}
 
-const LEVEL_BAR_COLORS = {
-  rose: 'bg-[#E11D48]',
-  amber: 'bg-[#F59E0B]',
-  sky: 'bg-[#0891B2]',
-  indigo: 'bg-[#7C3AED]',
-  emerald: 'bg-[#2563EB]'
-};
+function isIeltsDeck(deck) {
+  return (
+    deck.category === 'IELTS 6.5-7.5' ||
+    String(deck.level || '').toUpperCase().includes('IELTS') ||
+    String(deck.title || '').includes('[IELTS')
+  );
+}
 
-const SKILL_ITEMS = [
-  { key: 'vocab', label: 'Từ vựng (Oxford 3000/5000)', color: 'bg-[#2563EB]' },
-  { key: 'grammar', label: 'Ngữ pháp (8 Trụ cột)', color: 'bg-[#7C3AED]' },
-  { key: 'listening', label: 'Nghe hiểu thực tế', color: 'bg-[#0891B2]' },
-  { key: 'speaking', label: 'Nói & Phát âm AI', color: 'bg-[#F59E0B]' }
-];
+function isPhrasalDeck(deck) {
+  return (
+    deck.category === 'Phrasal & Idioms' ||
+    String(deck.title || '').includes('[Oxford Phrasal') ||
+    String(deck.title || '').includes('[Cambridge Idioms')
+  );
+}
 
-// Orbital Sine-Wave Curve Offsets (px)
-const LEFT_ARC_OFFSETS = [0, -56, -78, -32];
-const RIGHT_ARC_OFFSETS = [0, 56, 78, 32];
+function isItDeck(deck) {
+  return deck.category === 'IT English' || String(deck.title || '').includes('[IT ');
+}
 
-function renderTaskOrbIcon(task, className = 'text-white') {
-  if (task.type === 'vocab') return <NodeVocabIcon size={32} className={className} />;
-  if (task.type === 'grammar') return <NodeGrammarIcon size={32} className={className} />;
-  if (task.type === 'it_doc') return <NodeTechIcon size={32} className={className} />;
-  if (task.type === 'listening') return <NodeListeningIcon size={32} className={className} />;
-  return <NodeSpeakingIcon size={32} className={className} />;
+function cleanUnitTitle(titleVi = '') {
+  return String(titleVi).replace(/^Unit \d+\.\d+:\s*/i, '');
 }
 
 function getShortTaskLabel(task) {
@@ -108,15 +70,24 @@ function getShortTaskLabel(task) {
   return 'Nói & AI';
 }
 
+function getGreetingName(user) {
+  const full = String(user?.displayName || '').trim();
+  if (!full) return user?.username || 'bạn';
+  const parts = full.split(/\s+/).filter(Boolean);
+  return parts[parts.length - 1] || full;
+}
+
 export default function RoadmapPage() {
-  const navigate = useNavigate();
+  const { user } = useAuth();
   const [data, setData] = useState(null);
+  const [allDecks, setAllDecks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   const [activeStageId, setActiveStageId] = useState('');
-  const [planetPickerOpen, setPlanetPickerOpen] = useState(false);
-  const [openNode, setOpenNode] = useState(null);
+  const [sampleCards, setSampleCards] = useState([]);
+  const [sampleIndex, setSampleIndex] = useState(0);
+  const [sampleDeckTitle, setSampleDeckTitle] = useState('');
 
   const [goalModalOpen, setGoalModalOpen] = useState(false);
   const [savingGoal, setSavingGoal] = useState(false);
@@ -131,17 +102,21 @@ export default function RoadmapPage() {
     setLoading(true);
     setError('');
     try {
-      const res = await api.getRoadmap();
-      setData(res);
-      if (res?.profile) {
+      const [roadmapRes, decksRes] = await Promise.all([
+        api.getRoadmap(),
+        api.listDecks('', 'all', 'all').catch(() => ({ decks: [] }))
+      ]);
+      setData(roadmapRes);
+      setAllDecks(decksRes?.decks || []);
+      if (roadmapRes?.profile) {
         setGoalDraft({
-          targetLevel: res.profile.targetLevel || 'B1',
-          targetBand: Number(res.profile.targetBand || 5.5),
-          focusTrack: res.profile.focusTrack || 'general',
-          dailyGoalMinutes: Number(res.profile.dailyGoalMinutes || 25)
+          targetLevel: roadmapRes.profile.targetLevel || 'B1',
+          targetBand: Number(roadmapRes.profile.targetBand || 5.5),
+          focusTrack: roadmapRes.profile.focusTrack || 'general',
+          dailyGoalMinutes: Number(roadmapRes.profile.dailyGoalMinutes || 25)
         });
         setActiveStageId(
-          (prev) => prev || res.profile.recommendedStageId || res.stages?.[0]?.id || 'stage-a1'
+          (prev) => prev || roadmapRes.profile.recommendedStageId || roadmapRes.stages?.[0]?.id || 'stage-a1'
         );
       }
     } catch (err) {
@@ -155,25 +130,94 @@ export default function RoadmapPage() {
     loadRoadmap();
   }, []);
 
+  const stages = data?.stages || [];
+  const activeStage = stages.find((s) => s.id === activeStageId) || stages[0] || null;
+
+  // Determine the active frontier unit of the currently selected stage
+  const activeUnit = useMemo(() => {
+    if (!activeStage?.units?.length) return null;
+    return (
+      activeStage.units.find((u) => u.tasks?.some((t) => t.nodeState === 'active')) ||
+      activeStage.units.find((u) => u.status === 'in_progress') ||
+      activeStage.units.find((u) => u.status !== 'completed') ||
+      activeStage.units[0]
+    );
+  }, [activeStage]);
+
+  const activeUnitVocabMeta = activeUnit?.tasks?.find((t) => t.id === 'learn-vocab')?.meta || null;
+  const activeUnitDeckId = activeUnitVocabMeta?.deckId || null;
+
+  // Load real sample vocabulary cards from the active unit's deck (fallback to first deck)
   useEffect(() => {
-    function onDocClick(e) {
-      if (openNode && !e.target.closest('[data-star-node-area="true"]')) {
-        setOpenNode(null);
-      }
-    }
-    function onKey(e) {
-      if (e.key === 'Escape') {
-        setOpenNode(null);
-        setPlanetPickerOpen(false);
-      }
-    }
-    document.addEventListener('mousedown', onDocClick);
-    document.addEventListener('keydown', onKey);
+    let cancelled = false;
+    const fallbackDeckId = allDecks.find(isToeic600Deck)?.id || allDecks[0]?.id || null;
+    const targetDeckId = activeUnitDeckId || fallbackDeckId;
+    if (!targetDeckId) return undefined;
+
+    api
+      .getDeck(targetDeckId)
+      .then((res) => {
+        if (cancelled) return;
+        const cards = Array.isArray(res?.cards) ? res.cards : [];
+        setSampleCards(cards);
+        setSampleIndex(0);
+        setSampleDeckTitle(res?.deck?.title || '');
+      })
+      .catch(() => {});
+
     return () => {
-      document.removeEventListener('mousedown', onDocClick);
-      document.removeEventListener('keydown', onKey);
+      cancelled = true;
     };
-  }, [openNode]);
+  }, [activeUnitDeckId, allDecks.length]);
+
+  // Compute live Curated Decks Shelf (Bottom 4 cards of Option 1)
+  const curatedShelf = useMemo(() => {
+    const summarize = (arr) => {
+      const total = arr.reduce((s, d) => s + Number(d.cardCount || 0), 0);
+      const remembered = arr.reduce((s, d) => s + Number(d.rememberedCount || 0), 0);
+      const pct = total > 0 ? Math.round((remembered / total) * 100) : 0;
+      return { total, remembered, pct };
+    };
+    const toeic = summarize(allDecks.filter(isToeic600Deck));
+    const ielts = summarize(allDecks.filter(isIeltsDeck));
+    const phrasal = summarize(allDecks.filter(isPhrasalDeck));
+    const it = summarize(allDecks.filter(isItDeck));
+
+    return [
+      {
+        id: 'toeic600',
+        title: '600 Từ TOEIC (500–700)',
+        sub: `Đã thuộc ${toeic.remembered}/${toeic.total || 600} từ`,
+        pct: toeic.pct,
+        badgeCls: 'bg-[#FFEDE7] text-[#8F2E00]',
+        to: '/decks?collection=toeic600'
+      },
+      {
+        id: 'ielts',
+        title: `IELTS 6.5–7.5 (${ielts.total || 120} cụm)`,
+        sub: `Đã thuộc ${ielts.remembered}/${ielts.total || 120} cụm`,
+        pct: ielts.pct,
+        badgeCls: 'bg-[#EBF1FF] text-[#005DA8]',
+        to: '/decks?collection=ielts'
+      },
+      {
+        id: 'phrasal',
+        title: 'Oxford Phrasal Verbs & Idioms',
+        sub: `Đã thuộc ${phrasal.remembered}/${phrasal.total || 80} cụm`,
+        pct: phrasal.pct,
+        badgeCls: 'bg-[#FEF3C7] text-[#92400E]',
+        to: '/decks?collection=phrasal'
+      },
+      {
+        id: 'it',
+        title: 'IT English Pro',
+        sub: `Đã thuộc ${it.remembered}/${it.total || 120} thuật ngữ`,
+        pct: it.pct,
+        badgeCls: 'bg-[#CCFBF1] text-[#0F766E]',
+        to: '/decks?collection=it'
+      }
+    ];
+  }, [allDecks]);
 
   async function handleSaveGoal(e) {
     e.preventDefault();
@@ -189,31 +233,20 @@ export default function RoadmapPage() {
     }
   }
 
-  function scrollToActiveNode() {
-    setOpenNode(null);
-    const el = document.querySelector('[data-active-frontier="true"]');
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-  }
-
   if (loading) {
     return (
-      <div className="mx-auto max-w-5xl px-4 py-20 flex flex-col items-center justify-center gap-3 text-sm font-bold text-[#64748B]">
-        <RocketCompanion size={82} variant="launch" className="animate-cosmos-float" />
-        <div className="flex items-center gap-2">
-          <Loader2 className="h-4 w-4 animate-spin text-[#2563EB]" />
-          <span>Đang định vị quỹ đạo học tập 6 Hành tinh...</span>
-        </div>
+      <div className="mx-auto max-w-[1200px] px-4 sm:px-7 py-20 flex flex-col items-center justify-center gap-3 text-sm font-bold text-[#5A4138]">
+        <Loader2 className="h-7 w-7 animate-spin text-[#B83B00]" />
+        <span>Đang tải Hành trình học tập EnglishCoach...</span>
       </div>
     );
   }
 
-  if (error || !data) {
+  if (error || !data || !activeStage) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-10">
-        <div className="cosmos-card border-[#E11D48] bg-[#FFF1F2] p-6 text-[#9F1239] space-y-3">
-          <p className="font-black text-base">Không thể tải bản đồ hành trình</p>
+        <div className="cosmos-card border-[#BA1A1A] bg-[#FFDAD6]/45 p-6 text-[#93000A] space-y-3">
+          <p className="font-headline font-bold text-base">Không thể tải bản đồ hành trình</p>
           <p className="text-sm font-semibold">{error || 'Đã xảy ra lỗi không xác định.'}</p>
           <button type="button" onClick={loadRoadmap} className="cosmos-btn cosmos-btn-coral px-5 py-2.5 text-xs">
             THỬ TẢI LẠI
@@ -223,955 +256,831 @@ export default function RoadmapPage() {
     );
   }
 
-  const {
-    profile,
-    progressSummary,
-    gamification,
-    memoryLevels,
-    stages,
-    adaptiveGaps,
-    goalPresets
-  } = data;
+  const { profile, progressSummary, gamification, memoryLevels, adaptiveGaps, goalPresets } = data;
+  const streakDays = gamification?.streakDays ?? progressSummary.streakDays ?? 0;
+  const totalXp = gamification?.xp ?? 0;
+  const totalDueCount = memoryLevels?.totalDueCount ?? 0;
 
-  const liveSkills = profile.liveSkills || { vocab: 0, grammar: 0, listening: 0, speaking: 0 };
-  const activeStage = stages.find((s) => s.id === activeStageId) || stages[0];
-  const activeStageIdx = stages.findIndex((s) => s.id === activeStage.id);
-  const nextStage = activeStageIdx >= 0 && activeStageIdx < stages.length - 1 ? stages[activeStageIdx + 1] : null;
+  const activeTask =
+    activeUnit?.tasks?.find((t) => t.nodeState === 'active') ||
+    activeUnit?.tasks?.find((t) => !t.completed) ||
+    activeUnit?.tasks?.[0] ||
+    null;
 
-  const bandPct = Math.min(
-    100,
-    Math.max(
-      8,
-      Math.round(
-        ((Number(profile.estimatedBand || 3.0) - 2.0) /
-          Math.max(1, Number(profile.targetBand || 5.5) - 2.0)) *
-          100
-      )
-    )
-  );
-  const maxMemoryCount = Math.max(1, ...(memoryLevels?.levels || []).map((l) => l.count));
+  const activeUnitCardTotal = activeUnitVocabMeta?.totalCards || 20;
+  const activeUnitCardRem = activeUnitVocabMeta?.rememberedCards || 0;
+  const activeUnitCardPct = Math.round((activeUnitCardRem / Math.max(1, activeUnitCardTotal)) * 100);
+  const activeUnitPct = Math.max(activeUnit?.progressPct || 0, activeUnitCardPct);
+
+  const sampleCard = sampleCards[sampleIndex] || null;
+  const quickDeckId = activeUnitDeckId || allDecks[0]?.id || null;
+
+  // For Mobile compact 3-orb focus (Completed -> Active -> Next Locked, matching Option1MobileHome.html)
+  const activeUnitIdx = activeStage.units.findIndex((u) => u.slug === activeUnit?.slug);
+  const prevUnit = activeUnitIdx > 0 ? activeStage.units[activeUnitIdx - 1] : null;
+  const nextUnit =
+    activeUnitIdx >= 0 && activeUnitIdx < activeStage.units.length - 1
+      ? activeStage.units[activeUnitIdx + 1]
+      : null;
 
   return (
-    <div className="mx-auto max-w-[1080px] px-4 sm:px-6 py-4 sm:py-6">
-      {/* ==================== MOBILE / TABLET TELEMETRY STRIP (< xl) ==================== */}
-      <div className="xl:hidden mb-4 flex items-center justify-between gap-2 rounded-2xl border-2 border-[#E2E8F0] bg-white px-3.5 py-2.5">
-        <div className="flex items-center gap-3 sm:gap-4">
-          <span className="inline-flex items-center gap-1 text-sm font-black text-[#EA580C]" title="Chuỗi ngày bay">
-            <CometStreakIcon size={18} />
-            <span>{gamification?.streakDays ?? progressSummary.streakDays}</span>
-          </span>
-          <span className="inline-flex items-center gap-1 text-sm font-black text-[#D97706]" title="Năng lượng Sao (XP)">
-            <StarEnergyIcon size={18} />
-            <span>{gamification?.xp ?? 0}</span>
-          </span>
-          <span className="inline-flex items-center gap-1 rounded-xl bg-[#EFF6FF] px-2.5 py-0.5 text-xs font-black text-[#1D4ED8]">
-            <RankOrbitIcon size={16} />
-            <span>
-              {profile.currentLevel} · {Number(profile.estimatedBand).toFixed(1)}
-            </span>
-          </span>
-        </div>
-
+    <div className="w-full max-w-[1200px] mx-auto">
+      {/* ==================== MOBILE COMPACT TELEMETRY STRIP (< lg, EXACT OPTION 1 MOBILE) ==================== */}
+      <section
+        aria-label="Chỉ số hôm nay"
+        className="lg:hidden px-3.5 py-2.5 bg-[#FFF1EC] border-b border-[#F0D5CB] flex items-center justify-between gap-1.5 text-[11px] font-headline font-bold tabular-nums"
+      >
+        <span className="px-2 py-1 rounded-lg bg-[#FEF3C7] text-[#92400E] inline-flex items-center gap-1 shrink-0">
+          <Flame className="h-3.5 w-3.5 fill-[#D97706] text-[#D97706]" />
+          {streakDays} ngày
+        </span>
+        <span className="px-2 py-1 rounded-lg bg-[#FFEDE7] text-[#8F2E00] shrink-0">{totalXp} XP</span>
+        <button
+          type="button"
+          onClick={() => setGoalModalOpen(true)}
+          className="px-2 py-1 rounded-lg bg-white border border-[#F0D5CB] text-[#261813] truncate"
+        >
+          {profile.currentLevel} · Band {Number(profile.estimatedBand).toFixed(1)}
+        </button>
         <Link
           to="/study/due"
-          className="inline-flex items-center gap-1 rounded-xl bg-[#F59E0B] border-b-2 border-[#B45309] px-3 py-1 text-xs font-black text-white"
+          className="px-2.5 py-1 rounded-lg bg-[#CCFBF1] text-[#0F766E] shrink-0"
         >
-          <Sparkles className="h-3.5 w-3.5" />
-          <span>Ôn ({memoryLevels.totalDueCount})</span>
+          Ôn ({totalDueCount})
         </Link>
-      </div>
+      </section>
 
-      {/* ==================== 2-COLUMN COSMOS BODY (STARPATH + TELEMETRY RAIL) ==================== */}
-      <div className="flex flex-col xl:flex-row items-start gap-8">
-        {/* ==================== CENTER COLUMN: PLANETARY STARPATH TREE ==================== */}
-        <div className="w-full xl:flex-1 max-w-[660px] mx-auto space-y-5">
-          {/* Placement Radar Nudge (if not completed yet) */}
-          {!profile.placementCompleted && (
-            <div className="cosmos-card border-[#93C5FD] bg-gradient-to-r from-[#EFF6FF] via-white to-[#F5F3FF] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="flex items-center gap-3.5">
-                <RocketCompanion size={64} variant="launch" className="shrink-0" />
-                <div>
-                  <span className="inline-block rounded-lg bg-[#2563EB] px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-white">
-                    Radar định vị 4 kỹ năng
-                  </span>
-                  <h2 className="mt-1 text-base font-black text-[#0F172A]">
-                    Làm Test Đầu Vào 5 phút để đáp đúng Hành tinh!
-                  </h2>
-                  <p className="text-xs font-semibold text-[#475569]">
-                    12 câu ngắn xác định chuẩn CEFR / Band & mở khóa ngay đúng Chặng xuất phát của bạn.
-                  </p>
+      {/* ==================== MAIN OPTION 1 WORKSPACE ==================== */}
+      <div className="px-4 sm:px-6 lg:px-7 py-4 sm:py-6 flex flex-col gap-5">
+        {/* ROW 1: TOP GAMIFIED GREETING + 4 STATUS PILLS (DESKTOP / TABLET) */}
+        <header className="hidden lg:flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="font-headline text-xl xl:text-[23px] font-bold text-[#261813] tracking-tight leading-snug">
+              Chào {getGreetingName(user)}! Giữ vững chuỗi học tập nhé
+            </h1>
+            <p className="text-xs sm:text-sm text-[#5A4138] mt-0.5">
+              Mỗi ngày {profile.dailyGoalMinutes} phút để bứt phá từ vựng công việc và giao tiếp tự tin.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-end gap-2 shrink-0">
+            <div className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#FEF3C7] border-2 border-[#92400E]/20 text-[#92400E] font-headline text-xs font-bold tabular-nums">
+              <Flame className="h-4 w-4 fill-[#D97706] text-[#D97706]" />
+              <span>Streak {streakDays} ngày</span>
+            </div>
+            <div className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#FFEDE7] border-2 border-[#FFB599] text-[#8F2E00] font-headline text-xs font-bold tabular-nums">
+              <Star className="h-4 w-4 fill-[#B83B00] text-[#B83B00]" />
+              <span>{totalXp} XP</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setGoalModalOpen(true)}
+              title="Đổi mục tiêu học mỗi ngày"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#EBF1FF] border-2 border-[#005DA8]/20 text-[#005DA8] hover:border-[#005DA8] font-headline text-xs font-bold tabular-nums transition-colors"
+            >
+              <Clock className="h-4 w-4" />
+              <span>{profile.dailyGoalMinutes} phút/ngày</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setGoalModalOpen(true)}
+              title="Cập nhật mục tiêu CEFR / Band"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border-2 border-[#F0D5CB] text-[#261813] hover:border-[#0F766E] font-headline text-xs font-bold tabular-nums transition-colors"
+            >
+              <TrendingUp className="h-4 w-4 text-[#0F766E]" />
+              <span>
+                {profile.currentLevel} → {profile.targetLevel} · Band {Number(profile.estimatedBand).toFixed(1)}
+              </span>
+            </button>
+          </div>
+        </header>
+
+        {/* PLACEMENT RADAR NUDGE (Only shown if user hasn't taken Placement Test yet) */}
+        {!profile.placementCompleted && (
+          <div className="rounded-2xl bg-[#EBF1FF]/75 border-2 border-[#005DA8]/25 px-4 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#005DA8] text-white">
+                <Compass className="h-5 w-5" />
+              </span>
+              <div className="min-w-0">
+                <div className="font-headline text-sm font-bold text-[#261813]">
+                  Làm Test Đầu Vào 5 phút để định vị đúng Chặng CEFR!
+                </div>
+                <div className="text-xs text-[#5A4138]">
+                  12 câu nhanh đo 4 kỹ năng (Từ vựng, Ngữ pháp, Nghe, Nói) &amp; mở khóa đúng trình độ.
                 </div>
               </div>
-              <Link
-                to="/placement-test"
-                className="cosmos-btn cosmos-btn-cobalt px-4 py-2.5 text-xs uppercase shrink-0"
-              >
-                <NavRadarIcon size={16} />
-                <span>Đo năng lực 5p</span>
-              </Link>
             </div>
-          )}
+            <Link
+              to="/placement-test"
+              className="cosmos-btn cosmos-btn-aurora px-4 py-2 text-xs uppercase shrink-0"
+            >
+              Đo năng lực 5p →
+            </Link>
+          </div>
+        )}
 
-          {/* STICKY PLANET SELECTOR HEADER */}
-          <div className="sticky top-14 lg:top-3 z-30 space-y-2.5">
-            <div className="rounded-2xl border-2 border-[#E2E8F0] bg-white/95 backdrop-blur-md p-3 sm:p-3.5 shadow-sm flex items-center justify-between gap-2 sm:gap-3">
-              <button
-                type="button"
-                onClick={() => setPlanetPickerOpen((v) => !v)}
-                className="flex items-center gap-2.5 sm:gap-3 text-left min-w-0 group"
+        {/* ROW 2: FULL-WIDTH GOLDEN-TIME SRS BANNER + QUICK ACCESS PILLS (EXACT OPTION 1) */}
+        <section
+          aria-label="Ôn tập giờ vàng SRS"
+          className="rounded-2xl bg-[#FEF3C7]/85 border-2 border-[#92400E]/25 px-4 sm:px-5 py-3.5 flex flex-col xl:flex-row xl:items-center justify-between gap-3.5"
+        >
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-[#92400E] text-white flex items-center justify-center shrink-0 shadow-[0_3px_0_#6B2E08]">
+              <BellRing className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="font-headline text-sm sm:text-base font-bold text-[#261813]">
+                Giờ vàng ôn tập SRS:{' '}
+                <span className="text-[#B83B00] font-extrabold tabular-nums">
+                  {totalDueCount > 0 ? `${totalDueCount} thẻ cần ôn hôm nay` : 'Đã hoàn thành hôm nay!'}
+                </span>
+              </div>
+              <div className="text-xs text-[#5A4138]">
+                Ôn ngay trong 6 phút để khóa chặt trí nhớ dài hạn trước khi quên ({memoryLevels.totalCards.toLocaleString('vi-VN')} thẻ trong kho).
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <Link
+              to="/decks?collection=toeic600"
+              className="px-3.5 py-2 rounded-xl bg-white border-2 border-[#F0D5CB] text-[#261813] font-headline text-xs font-bold hover:border-[#B83B00] hover:text-[#8F2E00] transition-colors"
+            >
+              600 Từ TOEIC (500–700)
+            </Link>
+            <Link
+              to="/study/review?scope=studied"
+              className="px-3.5 py-2 rounded-xl bg-white border-2 border-[#F0D5CB] text-[#261813] font-headline text-xs font-bold hover:border-[#0F766E] hover:text-[#0F766E] transition-colors"
+            >
+              Ôn lại thẻ đã học
+            </Link>
+            <Link
+              to={totalDueCount > 0 ? '/study/due' : '/study/review?scope=studied'}
+              className="px-4 py-2 rounded-xl bg-[#B83B00] text-white font-headline text-xs font-bold shadow-[0_4px_0_#8F2E00] hover:bg-[#9E3200] active:translate-y-[2px] active:shadow-none transition-all"
+            >
+              Ôn ngay
+            </Link>
+          </div>
+        </section>
+
+        {/* ==================== MOBILE FOCUSED WINDING PATH (< sm, EXACT OPTION 1 MOBILE) ==================== */}
+        <div className="sm:hidden space-y-3.5">
+          {/* Compact Stage Selector Pills */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+            {stages.map((st) => {
+              const selected = st.id === activeStage.id;
+              return (
+                <button
+                  key={st.id}
+                  type="button"
+                  onClick={() => setActiveStageId(st.id)}
+                  className={`inline-flex items-center gap-1 rounded-xl border-2 px-2.5 py-1.5 text-xs font-headline font-bold whitespace-nowrap shrink-0 transition ${
+                    selected
+                      ? 'border-[#FFB599] bg-[#FFEDE7] text-[#8F2E00]'
+                      : st.isUnlocked
+                      ? 'border-[#F0D5CB] bg-white text-[#5A4138]'
+                      : 'border-[#F0D5CB] bg-[#FFF1EC] text-[#8E7166]'
+                  }`}
+                >
+                  <span>{st.cefr}</span>
+                  {!st.isUnlocked && <Lock className="h-3 w-3" />}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Compact Stage Banner */}
+          <section className="rounded-2xl bg-white border-2 border-[#F0D5CB] p-3.5 shadow-[0_3px_0_#F0D5CB]">
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="text-[11px] font-headline font-bold uppercase text-[#0F766E]">
+                  {activeStage.code} · {activeStage.cefr}
+                </div>
+                <h2 className="font-headline text-sm font-bold text-[#261813] mt-0.5 truncate">
+                  {activeUnit ? `Chặng ${activeStage.order}.${activeUnit.order} · ${cleanUnitTitle(activeUnit.titleVi)}` : activeStage.titleVi}
+                </h2>
+              </div>
+              <span className="px-2.5 py-1 rounded-full bg-[#FFEDE7] text-[#8F2E00] font-headline text-[11px] font-bold tabular-nums shrink-0">
+                {activeUnitCardRem}/{activeUnitCardTotal} thẻ
+              </span>
+            </div>
+            <div className="w-full h-2 rounded-full bg-[#FFF1EC] mt-2.5 overflow-hidden border border-[#F0D5CB]">
+              <div
+                className="h-full bg-[#B83B00] rounded-full transition-all"
+                style={{ width: `${Math.max(8, activeUnitPct)}%` }}
+              />
+            </div>
+          </section>
+
+          {/* Narrow-Friendly Winding Milestone Orbs */}
+          <section
+            aria-label="Bản đồ trạm học di động"
+            className="relative min-h-[250px] flex flex-col justify-between py-2 px-2"
+          >
+            <svg
+              className="absolute inset-0 w-full h-full pointer-events-none"
+              viewBox="0 0 350 260"
+              fill="none"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M 90 36 C 230 36, 240 100, 175 130 C 110 160, 105 205, 240 228"
+                stroke="#F0D5CB"
+                strokeWidth="7"
+                strokeLinecap="round"
+                strokeDasharray="10 8"
+              />
+              <path
+                d="M 90 36 C 230 36, 240 100, 175 130"
+                stroke="#0F766E"
+                strokeWidth="7"
+                strokeLinecap="round"
+              />
+            </svg>
+
+            {prevUnit && (
+              <Link
+                to={`/roadmap/units/${prevUnit.slug}`}
+                className="relative z-10 flex items-center gap-2.5 self-start ml-2"
               >
-                <PlanetEmblem
-                  planetKey={activeStage.planetKey}
-                  size={42}
-                  locked={!activeStage.isUnlocked}
-                  className="shrink-0 group-hover:scale-105 transition-transform"
-                />
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-[#2563EB]">
-                      {activeStage.code} · {activeStage.cefr} · Band {activeStage.bandRange}
-                    </span>
-                    {!activeStage.isUnlocked && <Lock className="h-3 w-3 text-[#94A3B8]" />}
-                    {activeStage.milestone?.passed && (
-                      <span className="rounded-md bg-[#FEF3C7] px-1.5 py-0.5 text-[10px] font-black text-[#B45309]">
-                        ★ Đã chinh phục
-                      </span>
-                    )}
+                <div className="w-11 h-11 rounded-full bg-[#0F766E] text-white border-4 border-white shadow-[0_3px_0_#0A524C] flex items-center justify-center shrink-0">
+                  <Check className="h-5 w-5 stroke-[3]" />
+                </div>
+                <div className="bg-white px-3 py-1.5 rounded-xl border border-[#F0D5CB] max-w-[190px]">
+                  <div className="font-headline text-xs font-bold text-[#261813] truncate">
+                    Chặng {activeStage.order}.{prevUnit.order} · {cleanUnitTitle(prevUnit.titleVi)}
                   </div>
-                  <p className="text-sm sm:text-base font-black text-[#0F172A] truncate group-hover:text-[#2563EB] transition-colors">
-                    {activeStage.planetNameVi} — {activeStage.titleVi}
-                  </p>
+                  <div className="text-[11px] font-semibold text-[#0F766E]">Đã xong</div>
+                </div>
+              </Link>
+            )}
+
+            {activeUnit && (
+              <Link
+                to={`/roadmap/units/${activeUnit.slug}${activeTask ? `?step=${activeTask.id}` : ''}`}
+                className="relative z-10 flex flex-col items-center self-center my-2"
+              >
+                <span className="px-2.5 py-0.5 rounded-full bg-[#B83B00] text-white font-headline text-[10px] font-bold mb-1.5 shadow-[0_2px_0_#8F2E00]">
+                  ĐANG HỌC
+                </span>
+                <div className="w-16 h-16 rounded-full bg-[#B83B00] text-white border-4 border-[#FFB599] shadow-[0_5px_0_#8F2E00] flex items-center justify-center">
+                  <Play className="h-7 w-7 fill-white ml-0.5" />
+                </div>
+                <div className="mt-1.5 bg-white px-3 py-1 rounded-xl border-2 border-[#FFB599] text-center max-w-[260px]">
+                  <div className="font-headline text-xs font-bold text-[#261813] truncate">
+                    {activeTask ? `Bước ${activeTask.stepOrder}/4 · ${getShortTaskLabel(activeTask)}` : cleanUnitTitle(activeUnit.titleVi)}
+                  </div>
+                </div>
+              </Link>
+            )}
+
+            {nextUnit && (
+              <Link
+                to={`/roadmap/units/${nextUnit.slug}`}
+                className="relative z-10 flex items-center gap-2.5 self-end mr-2"
+              >
+                <div className="bg-[#FFF1EC] px-3 py-1.5 rounded-xl border border-[#F0D5CB] text-right max-w-[190px]">
+                  <div className="font-headline text-xs font-bold text-[#5A4138] truncate">
+                    Chặng {activeStage.order}.{nextUnit.order} · {cleanUnitTitle(nextUnit.titleVi)}
+                  </div>
+                  <div className="text-[11px] text-[#8E7166]">Sắp mở khóa</div>
+                </div>
+                <div className="w-11 h-11 rounded-full bg-[#FFE9E2] border-2 border-[#F0D5CB] text-[#8E7166] flex items-center justify-center shrink-0">
+                  <Lock className="h-4 w-4" />
+                </div>
+              </Link>
+            )}
+          </section>
+
+          {/* Floating Active Node Action Card (Exact Option 1 Mobile Bottom Card) */}
+          {activeUnit && (
+            <section className="rounded-2xl bg-white border-2 border-[#B83B00] p-4 shadow-[0_5px_0_#FFB599] flex flex-col gap-3">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="font-headline text-sm font-bold text-[#261813]">
+                    {activeTask
+                      ? `Bước ${activeTask.stepOrder}/4 · ${activeTask.titleVi.replace(/^\d+\.\s*/, '')} (+${activeTask.xpReward || 20} XP)`
+                      : cleanUnitTitle(activeUnit.titleVi)}
+                  </div>
+                  <div className="text-xs text-[#5A4138] mt-0.5 truncate">
+                    {sampleCard
+                      ? `${sampleCard.term} · ${sampleCard.meaningVi} · ${Math.max(0, activeUnitCardTotal - activeUnitCardRem)} thẻ còn lại`
+                      : activeUnit.subtitleVi}
+                  </div>
+                </div>
+                <span className="px-2.5 py-1 rounded-lg bg-[#EBF1FF] text-[#005DA8] font-headline text-[11px] font-bold shrink-0">
+                  ~{activeUnit.estimatedMinutes || 15} phút
+                </span>
+              </div>
+              <Link
+                to={
+                  activeStage.isUnlocked
+                    ? `/roadmap/units/${activeUnit.slug}${activeTask ? `?step=${activeTask.id}` : ''}`
+                    : `/tests/milestone/${activeStage.jumpTestStageId}`
+                }
+                className="w-full py-3 rounded-xl bg-[#B83B00] text-white font-headline text-xs font-bold uppercase tracking-wide shadow-[0_4px_0_#8F2E00] flex items-center justify-center gap-2 active:translate-y-[2px] active:shadow-none"
+              >
+                <span>
+                  {activeStage.isUnlocked
+                    ? `HỌC TIẾP +${activeTask?.xpReward || 20} XP`
+                    : `THI VƯỢT CẤP MỞ KHÓA ${activeStage.cefr}`}
+                </span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </section>
+          )}
+        </div>
+
+        {/* ==================== ROW 3: SIGNATURE 12-COLUMN CENTER GRID (7 COLS PATH + 5 COLS VOCAB & PRACTICE) ==================== */}
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
+          {/* LEFT 7 COLS: INTERACTIVE MILESTONE PATH CARD (HIDDEN ON EXTRA-SMALL MOBILE WHICH USES COMPACT ORBS ABOVE) */}
+          <section
+            aria-label="Bản đồ chặng học"
+            className="hidden sm:flex xl:col-span-7 rounded-2xl bg-white border-2 border-[#F0D5CB] tactile-card p-5 flex-col justify-between gap-4"
+          >
+            {/* Card Header + 6-Stage Quick Switcher */}
+            <div className="space-y-3">
+              <div className="flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#CCFBF1] text-[#0F766E] font-headline text-[11px] font-bold uppercase tracking-wide">
+                    <Compass className="h-3.5 w-3.5" />
+                    {activeStage.code} · {activeStage.cefr} · BAND {activeStage.bandRange}
+                  </span>
+                  <h2 className="font-headline text-lg sm:text-xl font-bold text-[#261813] mt-1.5 leading-snug">
+                    {activeStage.titleVi}
+                  </h2>
                   {activeStage.sourceStandard && (
-                    <p className="text-[11px] font-bold text-[#64748B] truncate">
+                    <p className="text-xs font-medium text-[#5A4138] mt-0.5 truncate">
                       Giáo trình chuẩn: {activeStage.sourceStandard}
                     </p>
                   )}
                 </div>
-              </button>
 
-              <button
-                type="button"
-                onClick={() => setPlanetPickerOpen((v) => !v)}
-                className="cosmos-btn cosmos-btn-outline px-2.5 sm:px-3 py-2 text-[11px] sm:text-xs uppercase shrink-0"
-              >
-                <span className="hidden xs:inline sm:inline">6 Hành tinh</span>
-                <span className="sm:hidden">Đổi</span>
-                <ChevronDown
-                  className={`h-4 w-4 transition-transform ${planetPickerOpen ? 'rotate-180' : ''}`}
-                />
-              </button>
-            </div>
-
-            {/* 6-Planet Quick Orbit Pill Bar */}
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-              {stages.map((st) => {
-                const isSelected = st.id === activeStage.id;
-                return (
-                  <button
-                    key={st.id}
-                    type="button"
-                    onClick={() => {
-                      setActiveStageId(st.id);
-                      setOpenNode(null);
-                      setPlanetPickerOpen(false);
-                    }}
-                    className={`inline-flex items-center gap-1.5 rounded-xl border-2 px-2.5 py-1.5 text-xs font-extrabold whitespace-nowrap transition-all shrink-0 ${
-                      isSelected
-                        ? 'border-[#2563EB] bg-[#EFF6FF] text-[#1D4ED8] shadow-xs'
-                        : st.isUnlocked
-                        ? 'border-[#E2E8F0] bg-white text-[#334155] hover:bg-[#F8FAFC]'
-                        : 'border-[#E2E8F0] bg-[#F1F5F9] text-[#94A3B8] hover:text-[#64748B]'
-                    }`}
-                  >
-                    <PlanetEmblem planetKey={st.planetKey} size={20} locked={!st.isUnlocked} />
-                    <span>{st.cefr}</span>
-                    {!st.isUnlocked && <Lock className="h-3 w-3" />}
-                    {st.milestone?.passed && <Star className="h-3 w-3 fill-[#F59E0B] text-[#F59E0B]" />}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Expanded 6-Planet Galaxy Picker Drawer */}
-            {planetPickerOpen && (
-              <div className="animate-cosmos-pop rounded-2xl border-2 border-[#E2E8F0] bg-white p-4 shadow-2xl space-y-2.5 max-h-[72vh] overflow-y-auto">
-                <div className="flex items-center justify-between pb-2 border-b-2 border-[#F1F5F9]">
-                  <div>
-                    <p className="text-xs font-black uppercase tracking-wider text-[#1D4ED8]">
-                      Bản đồ 6 Hành tinh (36 Unit · 720+ Cụm từ · 1.500+ Kho thẻ)
-                    </p>
-                    <p className="text-[11px] font-semibold text-[#64748B]">
-                      Oxford 3000/5000 · Cambridge English File · Google Tech Docs
-                    </p>
+                <div className="text-right shrink-0">
+                  <div className="text-xs text-[#5A4138] font-medium">Tiến độ chặng</div>
+                  <div className="font-headline text-lg font-bold text-[#0F766E] tabular-nums">
+                    {activeStage.progressPct}% hoàn thành
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setPlanetPickerOpen(false)}
-                    className="rounded-lg p-1 text-[#94A3B8] hover:bg-[#F1F5F9]"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
                 </div>
+              </div>
 
+              {/* Clean 6-Stage Selector Strip */}
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
                 {stages.map((st) => {
                   const selected = st.id === activeStage.id;
                   return (
-                    <div
+                    <button
                       key={st.id}
-                      className={`rounded-2xl border-2 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all ${
+                      type="button"
+                      onClick={() => setActiveStageId(st.id)}
+                      className={`inline-flex items-center gap-1.5 rounded-xl border-2 px-2.5 py-1 text-xs font-headline font-bold whitespace-nowrap shrink-0 transition-colors ${
                         selected
-                          ? 'border-[#2563EB] bg-[#EFF6FF]/60'
+                          ? 'border-[#FFB599] bg-[#FFEDE7] text-[#8F2E00]'
                           : st.isUnlocked
-                          ? 'border-[#E2E8F0] bg-white hover:bg-[#F8FAFC]'
-                          : 'border-[#E2E8F0] bg-[#F8FAFC]'
+                          ? 'border-[#F0D5CB] bg-white text-[#5A4138] hover:bg-[#FFF8F6]'
+                          : 'border-[#F0D5CB] bg-[#FFF1EC]/75 text-[#8E7166] hover:text-[#5A4138]'
                       }`}
                     >
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setActiveStageId(st.id);
-                          setOpenNode(null);
-                          setPlanetPickerOpen(false);
-                        }}
-                        className="text-left flex items-center gap-3 flex-1 min-w-0"
-                      >
-                        <PlanetEmblem planetKey={st.planetKey} size={44} locked={!st.isUnlocked} className="shrink-0" />
-                        <div className="min-w-0 space-y-1 flex-1">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="text-xs font-black text-[#1E293B]">
-                              {st.planetNameVi} ({st.cefr})
-                            </span>
-                            <span className="rounded-lg bg-[#F1F5F9] px-2 py-0.5 text-[10px] font-extrabold text-[#475569]">
-                              Band {st.bandRange} · {st.totalUnits} Unit
-                            </span>
-                            {st.isRecommendedStage && (
-                              <span className="rounded-lg bg-[#2563EB] px-2 py-0.5 text-[10px] font-black text-white">
-                                Đang ở đây
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-xs font-bold text-[#475569] truncate">{st.sourceStandard}</p>
-                          <div className="flex items-center gap-2">
-                            <div className="cosmos-progress-track h-2 flex-1 max-w-[180px]">
-                              <div
-                                className="cosmos-progress-fill bg-[#2563EB]"
-                                style={{ width: `${Math.max(4, st.progressPct)}%` }}
-                              />
-                            </div>
-                            <span className="text-[11px] font-extrabold text-[#64748B]">
-                              {st.progressPct}%
-                            </span>
-                          </div>
-                        </div>
-                      </button>
-
-                      {!st.isUnlocked ? (
-                        <Link
-                          to={`/tests/milestone/${st.jumpTestStageId}`}
-                          className="cosmos-btn cosmos-btn-nebula px-3.5 py-2 text-[11px] uppercase shrink-0"
-                        >
-                          <FastForward className="h-3.5 w-3.5" />
-                          <span>Nhảy cóc</span>
-                        </Link>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setActiveStageId(st.id);
-                            setOpenNode(null);
-                            setPlanetPickerOpen(false);
-                          }}
-                          className="cosmos-btn cosmos-btn-cobalt px-3.5 py-2 text-[11px] uppercase shrink-0"
-                        >
-                          <span>Khám phá</span>
-                        </button>
-                      )}
-                    </div>
+                      <span>{st.cefr}</span>
+                      {!st.isUnlocked && <Lock className="h-3 w-3" />}
+                      {st.milestone?.passed && <Star className="h-3 w-3 fill-[#D97706] text-[#D97706]" />}
+                    </button>
                   );
                 })}
               </div>
-            )}
-          </div>
+            </div>
 
-          {/* LOCKED PLANET JUMP-AHEAD WARP BANNER */}
-          {!activeStage.isUnlocked && (
-            <div className="cosmos-card border-[#A78BFA] bg-gradient-to-br from-[#F5F3FF] via-white to-[#EFF6FF] p-5 text-center space-y-3">
-              <div className="flex justify-center">
-                <PlanetEmblem planetKey={activeStage.planetKey} size={58} />
-              </div>
-              <div>
-                <h2 className="text-lg font-black text-[#0F172A]">
-                  Mở bước nhảy không gian tới {activeStage.planetNameVi} ({activeStage.cefr})?
-                </h2>
-                <p className="mt-1 text-xs sm:text-sm font-semibold text-[#475569] max-w-md mx-auto">
-                  Hành tinh này đang khóa để giữ nhịp tiến chắc chắn. Nếu bạn đã vững kiến thức nền,
-                  hãy vượt qua bài Mini-Test 8 câu (≥ 70%) để mở khóa toàn bộ {activeStage.totalUnits} Unit ngay!
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+            {/* Locked Stage Jump-Ahead Banner */}
+            {!activeStage.isUnlocked && (
+              <div className="rounded-xl border-2 border-[#0F766E]/35 bg-[#CCFBF1]/35 p-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div className="text-xs font-semibold text-[#261813]">
+                  Hành tinh <strong>{activeStage.cefr}</strong> đang khóa — vượt qua Mini-Test 8 câu (≥ 70%) để mở ngay!
+                </div>
                 <Link
                   to={`/tests/milestone/${activeStage.jumpTestStageId}`}
-                  className="cosmos-btn cosmos-btn-nebula px-6 py-3 text-xs uppercase"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F766E] px-3.5 py-2 text-xs font-headline font-bold text-white shadow-[0_3px_0_#0A524C] hover:bg-[#0B5650] shrink-0"
                 >
-                  <FastForward className="h-4 w-4" />
-                  <span>Thi vượt cấp mở khóa (8 câu)</span>
+                  <FastForward className="h-3.5 w-3.5" />
+                  <span>Thi vượt cấp mở khóa</span>
                 </Link>
-                <Link
-                  to="/placement-test"
-                  className="cosmos-btn cosmos-btn-outline px-4 py-3 text-xs uppercase"
-                >
-                  <span>Làm Test Đầu Vào</span>
-                </Link>
-              </div>
-            </div>
-          )}
-
-          {/* ==================== 6 UNITS WINDING CONSTELLATION STARPATH ==================== */}
-          <div className="space-y-5">
-            {activeStage.units.map((unit, unitIdx) => {
-              const palette = UNIT_ORBIT_PALETTES[unitIdx % UNIT_ORBIT_PALETTES.length];
-              const isUnitLocked = !activeStage.isUnlocked || !unit.isUnlocked;
-              const arcOffsets = unitIdx % 2 === 0 ? LEFT_ARC_OFFSETS : RIGHT_ARC_OFFSETS;
-              const rocketOnRight = unitIdx % 2 === 0;
-
-              return (
-                <section key={unit.slug} className="space-y-2">
-                  {/* PLANETARY UNIT HEADER BANNER */}
-                  <div
-                    className="rounded-2xl px-5 py-4 border-b-4 text-white flex items-center justify-between gap-4 shadow-xs"
-                    style={{
-                      backgroundColor: isUnitLocked ? '#94A3B8' : palette.bg,
-                      borderBottomColor: isUnitLocked ? '#64748B' : palette.bevel
-                    }}
-                  >
-                    <div className="min-w-0 space-y-0.5">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-[11px] font-black uppercase tracking-wider text-white/90">
-                          TRẠM {activeStage.order}.{unit.order} · {unit.cefr}
-                        </span>
-                        {unit.sourceStandard && (
-                          <span className="hidden sm:inline-block rounded-md bg-black/15 px-2 py-0.5 text-[10px] font-bold text-white/95">
-                            {unit.sourceStandard}
-                          </span>
-                        )}
-                        {unit.status === 'completed' && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-[#F59E0B] px-2 py-0.5 text-[10px] font-black text-white">
-                            <Check className="h-3 w-3 stroke-[3]" /> Xong
-                          </span>
-                        )}
-                      </div>
-                      <h2 className="text-lg sm:text-xl font-black leading-snug">
-                        {unit.titleVi.replace(/^Unit \d+\.\d+:\s*/i, '')}
-                      </h2>
-                      <p className="text-xs font-bold text-white/90 line-clamp-1">{unit.subtitleVi}</p>
-                    </div>
-
-                    <Link
-                      to={`/roadmap/units/${unit.slug}`}
-                      className="inline-flex items-center gap-1.5 rounded-xl border-2 border-white/35 border-b-4 bg-black/10 hover:bg-black/20 px-3.5 py-2 text-xs font-black uppercase tracking-wide text-white shrink-0 transition-colors"
-                    >
-                      <BookText className="h-4 w-4" />
-                      <span className="hidden sm:inline">Giáo trình</span>
-                    </Link>
-                  </div>
-
-                  {/* WINDING CONSTELLATION STARPATH WITH 4 ORB NODES */}
-                  <div className="relative py-8 flex flex-col items-center gap-7">
-                    {/* Subtle SVG Constellation Dotted Orbital Path connecting the 4 nodes */}
-                    <svg
-                      viewBox="0 0 260 360"
-                      fill="none"
-                      className="pointer-events-none select-none absolute inset-y-4 left-1/2 -translate-x-1/2 w-[260px] h-[calc(100%-2rem)] opacity-70"
-                      aria-hidden="true"
-                    >
-                      <path
-                        d={
-                          unitIdx % 2 === 0
-                            ? 'M 130 38 C 75 95, 48 160, 52 215 C 56 268, 95 300, 98 328'
-                            : 'M 130 38 C 185 95, 212 160, 208 215 C 204 268, 165 300, 162 328'
-                        }
-                        stroke={isUnitLocked ? '#CBD5E1' : `${palette.ring}55`}
-                        strokeWidth="4"
-                        strokeDasharray="8 10"
-                        strokeLinecap="round"
-                      />
-                    </svg>
-
-                    {/* Original Rocket Companion sitting beside the orbital curve */}
-                    <div
-                      className={`hidden sm:flex flex-col items-center pointer-events-none select-none absolute top-1/2 -translate-y-1/2 ${
-                        rocketOnRight ? 'right-3 md:right-7' : 'left-3 md:left-7'
-                      }`}
-                    >
-                      <div className="mb-1.5 rounded-xl border-2 border-[#E2E8F0] bg-white px-3 py-1.5 text-[11px] font-extrabold text-[#334155] shadow-xs max-w-[150px] text-center">
-                        {unit.status === 'completed'
-                          ? 'Chinh phục hoàn hảo!'
-                          : isUnitLocked
-                          ? 'Mở từng trạm nhé!'
-                          : palette.quote}
-                      </div>
-                      <RocketCompanion
-                        size={88}
-                        variant={unit.status === 'completed' ? 'trophy' : palette.rocketVariant}
-                        className={isUnitLocked ? 'opacity-45 grayscale-[50%]' : 'animate-cosmos-float'}
-                      />
-                    </div>
-
-                    {/* 4 Sequential Bespoke 3D Star-Orb Nodes */}
-                    {unit.tasks.map((task, taskIdx) => {
-                      const offsetPx = arcOffsets[taskIdx % arcOffsets.length];
-                      const nodeKey = `${unit.slug}:${task.id}`;
-                      const isPopoverOpen = openNode?.key === nodeKey;
-                      const isCompleted = task.nodeState === 'completed';
-                      const isActive = task.nodeState === 'active';
-                      const isLocked = task.nodeState === 'locked';
-
-                      const nodeBg = isCompleted
-                        ? '#F59E0B'
-                        : isActive
-                        ? palette.bg
-                        : '#E2E8F0';
-                      const nodeBevel = isCompleted
-                        ? '#B45309'
-                        : isActive
-                        ? palette.bevel
-                        : '#CBD5E1';
-
-                      return (
-                        <div
-                          key={nodeKey}
-                          data-star-node-area="true"
-                          data-active-frontier={isActive ? 'true' : undefined}
-                          className="cosmos-node-offset relative flex flex-col items-center z-10"
-                          style={{ '--node-offset': `${offsetPx}px` }}
-                        >
-                          {/* Floating Animated Launch Badge above Active Frontier Node */}
-                          {isActive && !isPopoverOpen && (
-                            <div
-                              onClick={() =>
-                                setOpenNode({
-                                  key: nodeKey,
-                                  type: 'task',
-                                  unit,
-                                  task,
-                                  stage: activeStage,
-                                  palette
-                                })
-                              }
-                              className="animate-cosmos-float cursor-pointer mb-2.5 relative rounded-xl border-2 border-[#CBD5E1] bg-white px-3.5 py-1.5 text-xs font-black uppercase tracking-wider shadow-sm"
-                              style={{ color: palette.text }}
-                            >
-                              {unit.doneTasksCount > 0 ? 'HỌC TIẾP' : 'BẮT ĐẦU'}
-                              <span className="absolute -bottom-[7px] left-1/2 -translate-x-1/2 h-3 w-3 rotate-45 border-r-2 border-b-2 border-[#CBD5E1] bg-white" />
-                            </div>
-                          )}
-
-                          {/* Outer Orbital Pulse Ring + 3D Star-Orb Button */}
-                          <div className="relative flex items-center justify-center">
-                            {isActive && (
-                              <span
-                                className="animate-cosmos-ring absolute -inset-2.5 rounded-full border-[5px] pointer-events-none"
-                                style={{ borderColor: `${palette.ring}44` }}
-                              />
-                            )}
-
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setOpenNode((cur) =>
-                                  cur?.key === nodeKey
-                                    ? null
-                                    : {
-                                        key: nodeKey,
-                                        type: 'task',
-                                        unit,
-                                        task,
-                                        stage: activeStage,
-                                        palette
-                                      }
-                                )
-                              }
-                              aria-label={`${unit.titleVi} - ${task.titleVi}`}
-                              className="cosmos-orb-node"
-                              style={{
-                                backgroundColor: nodeBg,
-                                borderBottomColor: nodeBevel
-                              }}
-                            >
-                              {isCompleted ? (
-                                <Check className="h-8 w-8 text-white stroke-[3.5] drop-shadow-xs" />
-                              ) : isLocked ? (
-                                renderTaskOrbIcon(task, 'text-[#94A3B8]')
-                              ) : (
-                                renderTaskOrbIcon(task, 'text-white drop-shadow-xs')
-                              )}
-
-                              {isCompleted && (
-                                <span className="absolute -top-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-white border-2 border-[#F59E0B] shadow-xs">
-                                  <Star className="h-3.5 w-3.5 fill-[#F59E0B] text-[#F59E0B]" />
-                                </span>
-                              )}
-
-                              {isLocked && (
-                                <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-white border-2 border-[#CBD5E1]">
-                                  <Lock className="h-2.5 w-2.5 text-[#94A3B8]" />
-                                </span>
-                              )}
-                            </button>
-                          </div>
-
-                          <span
-                            className={`mt-1.5 text-[11px] font-extrabold ${
-                              isCompleted
-                                ? 'text-[#B45309]'
-                                : isActive
-                                ? 'text-[#0F172A]'
-                                : 'text-[#94A3B8]'
-                            }`}
-                          >
-                            {getShortTaskLabel(task)}
-                          </span>
-
-                          {/* ANCHORED COSMOS POPOVER (Desktop >= sm; Mobile uses Bottom Sheet below) */}
-                          {isPopoverOpen && (
-                            <div
-                              className={`hidden sm:block animate-cosmos-pop absolute top-full mt-3 z-40 w-[316px] rounded-2xl border-b-4 p-4 shadow-2xl ${
-                                isLocked
-                                  ? 'bg-white border-2 border-[#E2E8F0] text-[#334155]'
-                                  : isCompleted
-                                  ? 'bg-[#F59E0B] border-[#B45309] text-white'
-                                  : `${palette.popoverBg} ${palette.popoverBorder} text-white`
-                              }`}
-                              style={{
-                                left: `calc(50% - ${Math.round(offsetPx * 0.55)}px)`,
-                                transform: 'translateX(-50%)'
-                              }}
-                            >
-                              <div
-                                className="absolute -top-2 h-4 w-4 rotate-45"
-                                style={{
-                                  left: `calc(50% + ${Math.round(offsetPx * 0.55)}px - 8px)`,
-                                  backgroundColor: isLocked
-                                    ? '#FFFFFF'
-                                    : isCompleted
-                                    ? '#F59E0B'
-                                    : palette.caretColor,
-                                  borderLeft: isLocked ? '2px solid #E2E8F0' : undefined,
-                                  borderTop: isLocked ? '2px solid #E2E8F0' : undefined
-                                }}
-                              />
-
-                              <div className="relative space-y-3">
-                                <div>
-                                  <div className="flex items-center justify-between gap-2">
-                                    <span
-                                      className={`text-[10px] font-black uppercase tracking-wider ${
-                                        isLocked ? 'text-[#94A3B8]' : 'text-white/85'
-                                      }`}
-                                    >
-                                      Trạm {task.stepOrder}/4 · {task.phase}
-                                    </span>
-                                    <span
-                                      className={`rounded-lg px-2 py-0.5 text-[10px] font-black ${
-                                        isLocked
-                                          ? 'bg-[#F1F5F9] text-[#64748B]'
-                                          : 'bg-black/15 text-white'
-                                      }`}
-                                    >
-                                      +{task.xpReward || 20} XP
-                                    </span>
-                                  </div>
-                                  <h3 className="mt-1 text-base font-black leading-snug">
-                                    {task.titleVi}
-                                  </h3>
-                                  <p
-                                    className={`mt-0.5 text-xs font-semibold ${
-                                      isLocked ? 'text-[#64748B]' : 'text-white/90'
-                                    }`}
-                                  >
-                                    {task.subtitleVi}
-                                  </p>
-                                </div>
-
-                                {isLocked ? (
-                                  <div className="space-y-2">
-                                    <p className="rounded-xl bg-[#F8FAFC] px-3 py-2 text-xs font-bold text-[#64748B]">
-                                      🔒 Hoàn thành nốt trước để mở khóa, hoặc thi vượt cấp nếu bạn đã nắm vững!
-                                    </p>
-                                    <div className="flex items-center gap-2">
-                                      {activeStage.isUnlocked ? (
-                                        <button
-                                          type="button"
-                                          onClick={scrollToActiveNode}
-                                          className="flex-1 cosmos-btn cosmos-btn-cobalt py-2.5 text-xs uppercase"
-                                        >
-                                          Đến bài đang học
-                                        </button>
-                                      ) : (
-                                        <Link
-                                          to={`/tests/milestone/${activeStage.jumpTestStageId}`}
-                                          className="flex-1 cosmos-btn cosmos-btn-nebula py-2.5 text-xs uppercase"
-                                        >
-                                          Thi vượt cấp
-                                        </Link>
-                                      )}
-                                      <Link
-                                        to={`/roadmap/units/${unit.slug}?step=${task.id}`}
-                                        className="cosmos-btn cosmos-btn-outline px-3 py-2.5 text-[11px]"
-                                      >
-                                        Xem trước
-                                      </Link>
-                                    </div>
-                                  </div>
-                                ) : (
-                                  <div className="space-y-2">
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        navigate(`/roadmap/units/${unit.slug}?step=${task.id}`)
-                                      }
-                                      className={`w-full cosmos-btn cosmos-btn-white py-3 text-xs uppercase tracking-wider ${
-                                        isCompleted ? 'text-[#B45309]' : palette.btnText
-                                      }`}
-                                    >
-                                      <span>
-                                        {isCompleted
-                                          ? 'ÔN LẠI BÀI NÀY (+10 XP)'
-                                          : `BẮT ĐẦU +${task.xpReward || 20} XP`}
-                                      </span>
-                                    </button>
-                                    {task.actionPath && (
-                                      <Link
-                                        to={task.actionPath}
-                                        className="block text-center text-[11px] font-extrabold underline underline-offset-2 text-white/95"
-                                      >
-                                        Hoặc mở thẳng: {task.actionLabelVi} →
-                                      </Link>
-                                    )}
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </section>
-              );
-            })}
-
-            {/* ==================== PLANET FINALE STAR-MEDAL CHECKPOINT ==================== */}
-            <div className="pt-2 pb-6 flex flex-col items-center gap-4" data-star-node-area="true">
-              <div className="w-full flex items-center gap-3">
-                <div className="h-[2px] flex-1 bg-[#E2E8F0]" />
-                <span className="text-xs font-black uppercase tracking-wider text-[#64748B]">
-                  Huy Hiệu Chinh Phục {activeStage.planetNameVi} · Band {Number(activeStage.targetBand).toFixed(1)}
-                </span>
-                <div className="h-[2px] flex-1 bg-[#E2E8F0]" />
-              </div>
-
-              <div className="relative flex flex-col items-center">
-                {activeStage.milestoneNodeState === 'active' && (
-                  <div className="animate-cosmos-float mb-2.5 relative rounded-xl border-2 border-[#F59E0B] bg-[#FFFBEB] px-3.5 py-1 text-xs font-black uppercase text-[#B45309]">
-                    NHẬN HUY HIỆU HÀNH TINH!
-                    <span className="absolute -bottom-[7px] left-1/2 -translate-x-1/2 h-3 w-3 rotate-45 border-r-2 border-b-2 border-[#F59E0B] bg-[#FFFBEB]" />
-                  </div>
-                )}
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    setOpenNode((cur) =>
-                      cur?.key === `milestone:${activeStage.id}`
-                        ? null
-                        : { key: `milestone:${activeStage.id}`, type: 'milestone', stage: activeStage }
-                    )
-                  }
-                  className="cosmos-orb-node"
-                  style={{
-                    width: '86px',
-                    height: '78px',
-                    backgroundColor: activeStage.milestone?.passed
-                      ? '#F59E0B'
-                      : activeStage.isUnlocked
-                      ? '#7C3AED'
-                      : '#E2E8F0',
-                    borderBottomColor: activeStage.milestone?.passed
-                      ? '#B45309'
-                      : activeStage.isUnlocked
-                      ? '#5B21B6'
-                      : '#CBD5E1'
-                  }}
-                >
-                  <NodeMilestoneIcon
-                    size={38}
-                    className={
-                      activeStage.isUnlocked || activeStage.milestone?.passed
-                        ? 'text-white'
-                        : 'text-[#94A3B8]'
-                    }
-                  />
-                </button>
-
-                <span className="mt-2 text-xs font-black text-[#334155]">
-                  {activeStage.milestone?.passed
-                    ? `Đã chinh phục (${activeStage.milestone.bestScore}%)`
-                    : `Mini-Test Chốt ${activeStage.cefr} (+150 XP)`}
-                </span>
-
-                {openNode?.key === `milestone:${activeStage.id}` && (
-                  <div className="hidden sm:block animate-cosmos-pop mt-3 z-40 w-[330px] rounded-2xl border-b-4 border-[#5B21B6] bg-[#7C3AED] p-4 text-white shadow-2xl space-y-3">
-                    <div>
-                      <span className="text-[10px] font-black uppercase tracking-wider text-white/85">
-                        Chinh phục Band {Number(activeStage.targetBand).toFixed(1)} · 8 câu
-                      </span>
-                      <h3 className="mt-0.5 text-base font-black">
-                        Mini-Test {activeStage.planetNameVi} ({activeStage.cefr})
-                      </h3>
-                      <p className="mt-1 text-xs font-semibold text-white/95">
-                        {activeStage.milestoneSummaryVi}
-                      </p>
-                    </div>
-                    <Link
-                      to={`/tests/milestone/${activeStage.id}`}
-                      className="w-full cosmos-btn cosmos-btn-white py-3 text-xs uppercase text-[#6D28D9]"
-                    >
-                      <span>
-                        {activeStage.milestone?.passed
-                          ? `THI LẠI NÂNG ĐIỂM (${activeStage.milestone.bestScore}%)`
-                          : 'BẮT ĐẦU MINI-TEST +150 XP'}
-                      </span>
-                    </Link>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Next Planet Teaser */}
-            {nextStage && (
-              <div className="cosmos-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white">
-                <div className="flex items-center gap-3.5">
-                  <PlanetEmblem planetKey={nextStage.planetKey} size={48} locked={!nextStage.isUnlocked} className="shrink-0" />
-                  <div>
-                    <span className="text-[11px] font-black uppercase tracking-wider text-[#2563EB]">
-                      HÀNH TINH KẾ TIẾP · {nextStage.cefr} (BAND {nextStage.bandRange})
-                    </span>
-                    <h3 className="mt-0.5 text-base font-black text-[#0F172A]">
-                      {nextStage.planetNameVi} — {nextStage.titleVi}
-                    </h3>
-                    <p className="text-xs font-semibold text-[#64748B]">{nextStage.sourceStandard}</p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveStageId(nextStage.id);
-                    setOpenNode(null);
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  className={`cosmos-btn px-4 py-2.5 text-xs uppercase shrink-0 ${
-                    nextStage.isUnlocked ? 'cosmos-btn-cobalt' : 'cosmos-btn-outline'
-                  }`}
-                >
-                  <span>{nextStage.isUnlocked ? `Tới ${nextStage.code}` : `Xem ${nextStage.code}`}</span>
-                  <ArrowRight className="h-4 w-4" />
-                </button>
               </div>
             )}
+
+            {/* Inner Framed Winding Adventure Path (Exact Option 1 Warm Map Canvas) */}
+            <div className="relative flex-1 rounded-xl bg-[#FFF8F6] border border-[#F0D5CB] p-4 sm:p-5 flex flex-col justify-between gap-3.5 overflow-hidden">
+              {/* SVG Winding Trail connecting all milestone cards */}
+              <svg
+                className="absolute inset-0 w-full h-full pointer-events-none opacity-85"
+                viewBox="0 0 680 540"
+                fill="none"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M 110 42 C 300 42, 320 128, 520 128 C 600 128, 590 245, 340 245 C 120 245, 110 365, 490 365 C 580 365, 570 460, 340 495"
+                  stroke="#F0D5CB"
+                  strokeWidth="8"
+                  strokeLinecap="round"
+                  strokeDasharray="12 10"
+                />
+                <path
+                  d="M 110 42 C 300 42, 320 128, 520 128 C 585 128, 580 215, 420 242"
+                  stroke="#0F766E"
+                  strokeWidth="8"
+                  strokeLinecap="round"
+                />
+              </svg>
+
+              {/* Render Units along the Winding Adventure Path */}
+              {activeStage.units.map((unit, uIdx) => {
+                const isActiveFrontier = activeUnit?.slug === unit.slug;
+                const isCompleted = unit.status === 'completed';
+                const isLocked = !activeStage.isUnlocked || (!unit.isUnlocked && !isCompleted && !isActiveFrontier);
+                const vocabMeta = unit.tasks?.find((t) => t.id === 'learn-vocab')?.meta;
+                const cardTotal = vocabMeta?.totalCards || 20;
+                const cardRem = vocabMeta?.rememberedCards || 0;
+                const alignRight = uIdx % 2 === 1;
+
+                if (isActiveFrontier) {
+                  const unitActiveTask =
+                    unit.tasks?.find((t) => t.nodeState === 'active') ||
+                    unit.tasks?.find((t) => !t.completed) ||
+                    unit.tasks?.[0];
+                  const barPct = Math.max(
+                    10,
+                    Math.round((cardRem / Math.max(1, cardTotal)) * 100) || unit.progressPct || 12
+                  );
+
+                  return (
+                    <div
+                      key={unit.slug}
+                      className="relative z-10 bg-white rounded-xl border-2 border-[#B83B00] p-4 shadow-[0_5px_0_#FFB599] space-y-3"
+                    >
+                      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                        <div className="flex items-start gap-3.5 min-w-0">
+                          <div className="w-12 h-12 rounded-xl bg-[#B83B00] text-white flex items-center justify-center shrink-0 shadow-[0_3px_0_#8F2E00]">
+                            <Play className="h-6 w-6 fill-white ml-0.5" />
+                          </div>
+                          <div className="min-w-0">
+                            <span className="inline-block px-2 py-0.5 rounded-md bg-[#FFEDE7] text-[#8F2E00] font-headline text-[10px] font-bold uppercase tracking-wider mb-1">
+                              BẮT ĐẦU · ĐANG HỌC
+                            </span>
+                            <div className="font-headline text-base font-bold text-[#261813] leading-snug">
+                              Chặng {activeStage.order}.{unit.order} · {cleanUnitTitle(unit.titleVi)} ({cardTotal} cụm từ)
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2.5 mt-1.5">
+                              <div className="w-36 h-2 rounded-full bg-[#FFEDE7] overflow-hidden">
+                                <div
+                                  className="h-full bg-[#B83B00] rounded-full transition-all"
+                                  style={{ width: `${barPct}%` }}
+                                />
+                              </div>
+                              <span className="text-[11px] font-bold text-[#8F2E00] tabular-nums">
+                                {cardRem}/{cardTotal} thẻ đã nhớ · {unit.doneTasksCount}/4 bước
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <Link
+                          to={`/roadmap/units/${unit.slug}${unitActiveTask ? `?step=${unitActiveTask.id}` : ''}`}
+                          className="px-5 py-2.5 rounded-xl bg-[#B83B00] text-white font-headline text-xs font-bold shadow-[0_4px_0_#8F2E00] hover:bg-[#9E3200] active:translate-y-[2px] active:shadow-none transition-all text-center shrink-0"
+                        >
+                          Học tiếp
+                        </Link>
+                      </div>
+
+                      {/* 4 Quick Sub-Step Pills inside Active Unit */}
+                      <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[#FFF1EC]">
+                        {(unit.tasks || []).map((task) => (
+                          <Link
+                            key={task.id}
+                            to={`/roadmap/units/${unit.slug}?step=${task.id}`}
+                            className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                              task.completed
+                                ? 'bg-[#CCFBF1] text-[#0F766E]'
+                                : task.nodeState === 'active'
+                                ? 'bg-[#FFEDE7] text-[#8F2E00] border border-[#FFB599]'
+                                : 'bg-[#FFF8F6] text-[#5A4138] border border-[#F0D5CB] hover:border-[#FFB599]'
+                            }`}
+                          >
+                            {task.completed ? (
+                              <Check className="h-3 w-3 stroke-[3]" />
+                            ) : (
+                              <span>{task.stepOrder}.</span>
+                            )}
+                            <span>{getShortTaskLabel(task)}</span>
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                }
+
+                if (isCompleted) {
+                  return (
+                    <Link
+                      key={unit.slug}
+                      to={`/roadmap/units/${unit.slug}`}
+                      className={`relative z-10 flex items-center gap-3 group ${
+                        alignRight ? 'self-end mr-2 flex-row-reverse text-right' : 'self-start ml-1'
+                      }`}
+                    >
+                      <div className="w-11 h-11 rounded-xl bg-[#0F766E] text-white flex items-center justify-center shadow-[0_3px_0_#0A524C] shrink-0 group-hover:scale-105 transition-transform">
+                        <Check className="h-5 w-5 stroke-[3]" />
+                      </div>
+                      <div className="bg-white px-3.5 py-2 rounded-xl border-2 border-[#0F766E]/30 group-hover:border-[#0F766E] transition-colors max-w-[330px]">
+                        <div className="font-headline text-xs sm:text-sm font-bold text-[#261813] truncate">
+                          Chặng {activeStage.order}.{unit.order} · {cleanUnitTitle(unit.titleVi)}
+                        </div>
+                        <div className="text-[11px] font-bold text-[#0F766E] tabular-nums">
+                          {cardTotal}/{cardTotal} thẻ · Đã hoàn thành
+                        </div>
+                      </div>
+                    </Link>
+                  );
+                }
+
+                return (
+                  <Link
+                    key={unit.slug}
+                    to={`/roadmap/units/${unit.slug}`}
+                    className={`relative z-10 flex items-center gap-3 group ${
+                      alignRight ? 'self-end mr-2' : 'self-start ml-1 flex-row-reverse'
+                    }`}
+                  >
+                    <div
+                      className={`px-3.5 py-2 rounded-xl border transition-colors max-w-[330px] ${
+                        alignRight ? 'text-right' : 'text-left'
+                      } ${
+                        isLocked
+                          ? 'bg-[#FFF1EC] border-[#F0D5CB] group-hover:border-[#FFB599]'
+                          : 'bg-white border-[#F0D5CB] group-hover:border-[#B83B00]'
+                      }`}
+                    >
+                      <div className="font-headline text-xs sm:text-sm font-bold text-[#5A4138] truncate">
+                        Chặng {activeStage.order}.{unit.order} · {cleanUnitTitle(unit.titleVi)}
+                      </div>
+                      <div className="text-[11px] text-[#8E7166]">
+                        {isLocked
+                          ? `Mở khóa sau Chặng ${activeStage.order}.${Math.max(1, unit.order - 1)}`
+                          : `${cardRem}/${cardTotal} thẻ · Sẵn sàng học`}
+                      </div>
+                    </div>
+                    <div className="w-10 h-10 rounded-xl bg-[#FFE9E2] border-2 border-[#F0D5CB] text-[#8E7166] flex items-center justify-center shrink-0">
+                      <Lock className="h-4 w-4" />
+                    </div>
+                  </Link>
+                );
+              })}
+
+              {/* Stage Finale Mini-Test Node */}
+              <div className="relative z-10 pt-1 flex items-center justify-between gap-3 rounded-xl bg-white/95 border-2 border-[#F0D5CB] px-4 py-2.5">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                      activeStage.milestone?.passed
+                        ? 'bg-[#0F766E] text-white'
+                        : 'bg-[#FEF3C7] text-[#92400E]'
+                    }`}
+                  >
+                    <Trophy className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="font-headline text-xs font-bold text-[#261813] truncate">
+                      Mini-Test Chốt {activeStage.cefr} (Band {Number(activeStage.targetBand).toFixed(1)})
+                    </div>
+                    <div className="text-[11px] text-[#5A4138]">
+                      {activeStage.milestone?.passed
+                        ? `Đã chinh phục (${activeStage.milestone.bestScore}%)`
+                        : '8 câu tổng hợp 4 kỹ năng · +150 XP'}
+                    </div>
+                  </div>
+                </div>
+                <Link
+                  to={`/tests/milestone/${activeStage.id}`}
+                  className="px-3 py-1.5 rounded-lg bg-[#FFF1EC] border border-[#FFB599] text-[#8F2E00] font-headline text-xs font-bold hover:bg-[#B83B00] hover:text-white transition-colors shrink-0"
+                >
+                  {activeStage.milestone?.passed ? 'Thi lại' : 'Làm bài →'}
+                </Link>
+              </div>
+            </div>
+          </section>
+
+          {/* RIGHT 5 COLS: SAMPLE VOCABULARY CARD PREVIEW + QUICK PRACTICE 2x2 GRID (EXACT OPTION 1) */}
+          <div className="xl:col-span-5 flex flex-col gap-5">
+            {/* TOP RIGHT CARD: SAMPLE VOCABULARY CARD PREVIEW */}
+            <section
+              aria-label="Thẻ từ vựng mẫu"
+              className="rounded-2xl bg-white border-2 border-[#F0D5CB] tactile-card p-5 flex flex-col gap-3"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-headline font-bold text-[#5A4138] inline-flex items-center gap-1.5 min-w-0">
+                  <Layers className="h-4 w-4 text-[#B83B00] shrink-0" />
+                  <span className="truncate">
+                    {activeUnit
+                      ? `Thẻ mẫu trong Chặng ${activeStage.order}.${activeUnit.order}`
+                      : sampleDeckTitle || 'Thẻ từ vựng mẫu'}
+                  </span>
+                </span>
+                {sampleCard && <PartOfSpeechBadge value={sampleCard.partOfSpeech} compact />}
+              </div>
+
+              {sampleCard ? (
+                <div className="rounded-xl bg-[#FFF8F6] border border-[#F0D5CB] p-4 flex flex-col gap-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="font-headline text-2xl font-bold text-[#261813] leading-tight break-words">
+                      {sampleCard.term}
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => speakEnglish(sampleCard.term)}
+                      aria-label="Nghe phát âm"
+                      className="w-9 h-9 rounded-full bg-[#FFEDE7] text-[#B83B00] border border-[#FFB599] flex items-center justify-center hover:bg-[#B83B00] hover:text-white transition-colors shrink-0"
+                    >
+                      <Volume2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                  {sampleCard.phonetic && (
+                    <div className="font-mono text-sm text-[#5A4138]">{sampleCard.phonetic}</div>
+                  )}
+                  <div className="font-headline text-base sm:text-lg font-bold text-[#8F2E00] pt-0.5">
+                    {sampleCard.meaningVi}
+                  </div>
+                  {sampleCard.exampleEn && (
+                    <p className="text-xs sm:text-sm text-[#5A4138] leading-relaxed">
+                      “{sampleCard.exampleEn}”
+                      {sampleCard.exampleVi ? ` — ${sampleCard.exampleVi}` : ''}
+                    </p>
+                  )}
+
+                  {/* Quick sample card flipper + jump to Flashcards */}
+                  <div className="flex items-center justify-between gap-2 pt-2 mt-1 border-t border-[#F0D5CB]">
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={sampleCards.length <= 1}
+                        onClick={() =>
+                          setSampleIndex((i) => (i - 1 + sampleCards.length) % sampleCards.length)
+                        }
+                        className="rounded-lg border border-[#F0D5CB] bg-white p-1 text-[#5A4138] hover:border-[#B83B00] hover:text-[#B83B00] disabled:opacity-40"
+                        aria-label="Thẻ trước"
+                      >
+                        <ChevronLeft className="h-3.5 w-3.5" />
+                      </button>
+                      <span className="text-[11px] font-bold text-[#8E7166] tabular-nums">
+                        {sampleIndex + 1}/{sampleCards.length}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={sampleCards.length <= 1}
+                        onClick={() => setSampleIndex((i) => (i + 1) % sampleCards.length)}
+                        className="rounded-lg border border-[#F0D5CB] bg-white p-1 text-[#5A4138] hover:border-[#B83B00] hover:text-[#B83B00] disabled:opacity-40"
+                        aria-label="Thẻ tiếp"
+                      >
+                        <ChevronRight className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                    {quickDeckId && (
+                      <Link
+                        to={`/decks/${quickDeckId}/flashcards`}
+                        className="text-xs font-headline font-bold text-[#B83B00] hover:underline"
+                      >
+                        Lật thẻ 3D bộ này →
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <div className="rounded-xl bg-[#FFF8F6] border border-[#F0D5CB] p-6 text-center text-xs text-[#8E7166]">
+                  Đang tải thẻ mẫu từ bộ từ vựng...
+                </div>
+              )}
+            </section>
+
+            {/* BOTTOM RIGHT CARD: QUICK PRACTICE 2x2 COLOR-TINTED LAUNCHER GRID (EXACT OPTION 1) */}
+            <section
+              aria-label="Luyện tập nhanh"
+              className="rounded-2xl bg-white border-2 border-[#F0D5CB] tactile-card p-5 flex-1 flex flex-col justify-between gap-3"
+            >
+              <div className="flex items-center justify-between">
+                <h2 className="font-headline text-base font-bold text-[#261813]">Luyện tập nhanh</h2>
+                <span className="text-xs font-headline font-bold text-[#B83B00]">Chọn 1 chế độ</span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <Link
+                  to={quickDeckId ? `/decks/${quickDeckId}/flashcards` : '/study/due'}
+                  className="p-3.5 rounded-xl bg-[#FFEDE7]/75 border-2 border-[#FFB599] hover:border-[#B83B00] text-left flex flex-col gap-1.5 transition-colors group"
+                >
+                  <Layers className="h-5 w-5 text-[#B83B00] group-hover:scale-105 transition-transform" />
+                  <span className="font-headline text-sm font-bold text-[#261813]">Flashcards 3D</span>
+                  <span className="text-xs text-[#5A4138]">Lật thẻ phản xạ</span>
+                </Link>
+
+                <Link
+                  to={quickDeckId ? `/decks/${quickDeckId}/quiz` : '/practice'}
+                  className="p-3.5 rounded-xl bg-[#FEF3C7]/75 border-2 border-[#92400E]/25 hover:border-[#92400E] text-left flex flex-col gap-1.5 transition-colors group"
+                >
+                  <HelpCircle className="h-5 w-5 text-[#92400E] group-hover:scale-105 transition-transform" />
+                  <span className="font-headline text-sm font-bold text-[#261813]">Quick Quiz</span>
+                  <span className="text-xs text-[#5A4138]">Trắc nghiệm 3 phút</span>
+                </Link>
+
+                <Link
+                  to={quickDeckId ? `/decks/${quickDeckId}/speaking` : '/speaking'}
+                  className="p-3.5 rounded-xl bg-[#CCFBF1]/75 border-2 border-[#0F766E]/25 hover:border-[#0F766E] text-left flex flex-col gap-1.5 transition-colors group"
+                >
+                  <Mic className="h-5 w-5 text-[#0F766E] group-hover:scale-105 transition-transform" />
+                  <span className="font-headline text-sm font-bold text-[#261813]">Luyện nói &amp; Trọng âm</span>
+                  <span className="text-xs text-[#5A4138]">Chấm âm chuẩn IPA</span>
+                </Link>
+
+                <Link
+                  to="/chat"
+                  className="p-3.5 rounded-xl bg-[#EBF1FF]/85 border-2 border-[#005DA8]/20 hover:border-[#005DA8] text-left flex flex-col gap-1.5 transition-colors group"
+                >
+                  <Bot className="h-5 w-5 text-[#005DA8] group-hover:scale-105 transition-transform" />
+                  <span className="font-headline text-sm font-bold text-[#261813]">Nhập vai AI 1–1</span>
+                  <span className="text-xs text-[#5A4138]">Hội thoại thực tế</span>
+                </Link>
+              </div>
+
+              {/* Compact Grammar Weak-Points Nudge when mistakes exist */}
+              {adaptiveGaps?.grammarMistakesCount > 0 && (
+                <Link
+                  to="/practice"
+                  className="mt-1 rounded-xl border border-[#BA1A1A]/30 bg-[#FFDAD6]/45 px-3.5 py-2 flex items-center justify-between gap-2 text-xs font-bold text-[#93000A] hover:bg-[#FFDAD6]/75 transition-colors"
+                >
+                  <span className="inline-flex items-center gap-1.5 truncate">
+                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">
+                      Sổ lỗi Ngữ pháp: {adaptiveGaps.grammarMistakesCount} câu cần vá
+                    </span>
+                  </span>
+                  <span className="shrink-0 underline">Vá ngay →</span>
+                </Link>
+              )}
+            </section>
           </div>
         </div>
 
-        {/* ==================== RIGHT STICKY TELEMETRY RAIL (DESKTOP XL+) ==================== */}
-        <aside className="hidden xl:block w-[336px] shrink-0 sticky top-6 space-y-5">
-          {/* Top Telemetry Bar (Comet Streak / Star XP / Orbit Rank) */}
-          <div className="flex items-center justify-between rounded-2xl border-2 border-[#E2E8F0] bg-white px-4 py-3 shadow-xs">
-            <div className="flex items-center gap-1.5" title="Chuỗi ngày bay liên tiếp">
-              <CometStreakIcon size={22} />
-              <span className="text-base font-black text-[#EA580C]">
-                {gamification?.streakDays ?? progressSummary.streakDays}
-              </span>
-            </div>
-            <div className="flex items-center gap-1.5" title="Năng lượng Sao tích lũy">
-              <StarEnergyIcon size={22} />
-              <span className="text-base font-black text-[#D97706]">
-                {gamification?.xp ?? 0} XP
-              </span>
-            </div>
-            <div className="flex items-center gap-1.5" title="Cấp bậc hiện tại">
-              <RankOrbitIcon size={22} />
-              <span className="text-sm font-black text-[#1D4ED8]">
-                {profile.currentLevel} · {Number(profile.estimatedBand).toFixed(1)}
-              </span>
-            </div>
-          </div>
-
-          {/* CARD 1: Daily Mission Quests */}
-          <div className="cosmos-card p-4 space-y-3.5">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-black text-[#0F172A]">Nhiệm vụ Chuyến bay hôm nay</h3>
-              <span className="rounded-lg bg-[#EFF6FF] px-2 py-0.5 text-[11px] font-extrabold text-[#1D4ED8]">
-                {gamification?.leagueName || 'Giải Đồng'}
-              </span>
-            </div>
-
-            <div className="space-y-3">
-              {(gamification?.dailyQuests || []).map((q) => {
-                const pct = Math.min(100, Math.round((q.current / Math.max(1, q.target)) * 100));
-                const barColor =
-                  q.color === 'gold'
-                    ? 'bg-[#F59E0B]'
-                    : q.color === 'blue'
-                    ? 'bg-[#7C3AED]'
-                    : 'bg-[#2563EB]';
-                return (
-                  <div key={q.id} className="flex items-center gap-3">
-                    <div
-                      className={`flex h-9 w-9 items-center justify-center rounded-xl shrink-0 ${
-                        q.completed
-                          ? 'bg-[#FEF3C7] text-[#B45309]'
-                          : 'bg-[#F1F5F9] text-[#94A3B8]'
-                      }`}
-                    >
-                      <Gift className="h-4 w-4" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between text-xs font-extrabold mb-1">
-                        <span className="text-[#1E293B] truncate">{q.titleVi}</span>
-                        <span className="text-[#64748B] shrink-0 ml-1">
-                          {q.current}/{q.target}
-                        </span>
-                      </div>
-                      <div className="cosmos-progress-track h-3">
-                        <div className={`cosmos-progress-fill ${barColor}`} style={{ width: `${Math.max(6, pct)}%` }} />
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* CARD 2: Mochi 5-Level Golden Time */}
-          <div className="cosmos-card border-[#FCD34D] bg-gradient-to-b from-[#FFFBEB] to-white p-4 space-y-3.5">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-black text-[#0F172A] flex items-center gap-1.5">
-                <StarEnergyIcon size={18} />
-                <span>Thời Điểm Vàng (5 Cấp)</span>
-              </h3>
-              <span className="rounded-lg bg-[#FEF3C7] px-2 py-0.5 text-[11px] font-black text-[#B45309]">
-                {memoryLevels.goldenDueCount} sắp quên
-              </span>
-            </div>
-
-            <p className="text-[11px] font-bold text-[#64748B]">
-              Kho từ vựng hiện có <strong className="text-[#0F172A]">{memoryLevels.totalCards}</strong> cụm từ chuẩn Oxford & IT.
-            </p>
-
-            <div className="grid grid-cols-5 gap-1.5 items-end h-16">
-              {(memoryLevels.levels || []).map((lvl) => {
-                const heightPct = Math.max(16, Math.round((lvl.count / maxMemoryCount) * 100));
-                return (
-                  <div key={lvl.level} className="flex flex-col items-center justify-end h-full">
-                    <span className="text-[10px] font-black text-[#334155] mb-0.5">{lvl.count}</span>
-                    <div className="w-full flex items-end justify-center h-10">
-                      <div
-                        className={`w-full rounded-t-lg ${LEVEL_BAR_COLORS[lvl.color] || 'bg-[#2563EB]'}`}
-                        style={{ height: `${heightPct}%` }}
-                        title={lvl.labelVi}
-                      />
-                    </div>
-                    <span className="mt-0.5 text-[9px] font-extrabold text-[#94A3B8]">C{lvl.level}</span>
-                  </div>
-                );
-              })}
-            </div>
-
-            <Link to="/study/due" className="w-full cosmos-btn cosmos-btn-gold py-2.5 text-xs uppercase">
-              <span>Ôn Thời Điểm Vàng ({memoryLevels.totalDueCount})</span>
+        {/* ==================== ROW 4: BOTTOM CURATED DECKS SHELF (4 CARDS, EXACT OPTION 1) ==================== */}
+        <section aria-label="Bộ thẻ nổi bật" className="pt-1">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="font-headline text-base sm:text-lg font-bold text-[#261813]">
+              Bộ thẻ nổi bật dành cho bạn
+            </h2>
+            <Link
+              to="/decks"
+              className="text-xs font-headline font-bold text-[#B83B00] hover:underline inline-flex items-center gap-1"
+            >
+              <span>Xem toàn bộ kho thẻ</span>
+              <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
 
-          {/* CARD 3: Band Target + 4 Skills Telemetry */}
-          <div className="cosmos-card p-4 space-y-3.5">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-sm font-black text-[#0F172A]">
-                  Mục tiêu {profile.targetLevel} (Band {Number(profile.targetBand).toFixed(1)})
-                </h3>
-                <p className="text-[11px] font-bold text-[#64748B]">
-                  {progressSummary.completedUnits}/{progressSummary.totalUnits} Unit · {profile.dailyGoalMinutes}p/ngày
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setGoalModalOpen(true)}
-                className="rounded-xl border-2 border-[#E2E8F0] p-1.5 text-[#64748B] hover:bg-[#F8FAFC]"
-                title="Đổi mục tiêu"
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+            {curatedShelf.map((item) => (
+              <Link
+                key={item.id}
+                to={item.to}
+                className="rounded-xl bg-white border-2 border-[#F0D5CB] p-3.5 flex items-center justify-between gap-3 hover:border-[#FFB599] hover:-translate-y-0.5 shadow-[0_3px_0_#F0D5CB] transition-all"
               >
-                <SlidersHorizontal className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="cosmos-progress-track h-3">
-              <div className="cosmos-progress-fill bg-gradient-to-r from-[#2563EB] to-[#7C3AED]" style={{ width: `${bandPct}%` }} />
-            </div>
-
-            <div className="space-y-2 pt-1">
-              {SKILL_ITEMS.map((sk) => {
-                const val = Number(liveSkills[sk.key] || 0);
-                return (
-                  <div key={sk.key} className="space-y-0.5">
-                    <div className="flex items-center justify-between text-[11px] font-extrabold">
-                      <span className="text-[#334155]">{sk.label}</span>
-                      <span className="text-[#64748B]">{val}/100</span>
-                    </div>
-                    <div className="cosmos-progress-track h-2">
-                      <div
-                        className={`cosmos-progress-fill ${sk.color}`}
-                        style={{ width: `${Math.max(5, val)}%` }}
-                      />
-                    </div>
+                <div className="min-w-0">
+                  <div className="font-headline text-sm font-bold text-[#261813] truncate">
+                    {item.title}
                   </div>
-                );
-              })}
-            </div>
-
-            <Link to="/placement-test" className="w-full cosmos-btn cosmos-btn-outline py-2 text-xs uppercase">
-              <span>{profile.placementCompleted ? 'Đo lại Radar 4 kỹ năng' : 'Làm Test Đầu Vào'}</span>
-            </Link>
-          </div>
-
-          {/* CARD 4: Grammar Mistakes Alert */}
-          {adaptiveGaps.grammarMistakesCount > 0 && (
-            <div className="cosmos-card border-[#FDA4AF] bg-[#FFF1F2] p-4 space-y-2.5">
-              <div className="flex items-center gap-2 text-[#BE123C]">
-                <AlertTriangle className="h-4 w-4 shrink-0" />
-                <h3 className="text-sm font-black">
-                  {adaptiveGaps.grammarMistakesCount} câu lỗi Ngữ pháp cần vá
-                </h3>
-              </div>
-              <p className="text-xs font-semibold text-[#64748B]">
-                Xử lý gọn các lỗi từng sai trong Sổ Lỗi để giữ điểm tuyệt đối khi thi Mini-Test.
-              </p>
-              <Link to="/practice" className="w-full cosmos-btn cosmos-btn-coral py-2 text-xs uppercase">
-                Vá lỗ hổng ngay
+                  <div className="text-xs text-[#5A4138] mt-0.5 tabular-nums truncate">
+                    {item.sub}
+                  </div>
+                </div>
+                <span
+                  className={`px-2.5 py-1 rounded-lg font-headline text-xs font-bold tabular-nums shrink-0 ${item.badgeCls}`}
+                >
+                  {item.pct}%
+                </span>
               </Link>
-            </div>
-          )}
-        </aside>
+            ))}
+          </div>
+        </section>
       </div>
 
       {/* ==================== GOAL SETTINGS MODAL ==================== */}
       {goalModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
-          <div className="animate-cosmos-pop w-full max-w-lg rounded-3xl border-2 border-[#E2E8F0] bg-white p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b-2 border-[#F1F5F9]">
-              <h3 className="text-lg font-black text-[#0F172A]">Thiết lập Đích đến Vũ trụ</h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#261813]/45 p-4 backdrop-blur-xs">
+          <div className="animate-cosmos-pop w-full max-w-lg rounded-3xl border-2 border-[#F0D5CB] bg-white p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b-2 border-[#FFF1EC]">
+              <h3 className="font-headline text-lg font-bold text-[#261813] flex items-center gap-2">
+                <SlidersHorizontal className="h-5 w-5 text-[#B83B00]" />
+                Thiết lập Mục tiêu Hành trình
+              </h3>
               <button
                 type="button"
                 onClick={() => setGoalModalOpen(false)}
-                className="rounded-xl p-1.5 text-[#94A3B8] hover:bg-[#F1F5F9]"
+                className="rounded-xl p-1.5 text-[#8E7166] hover:bg-[#FFF1EC]"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -1179,8 +1088,8 @@ export default function RoadmapPage() {
 
             <form onSubmit={handleSaveGoal} className="mt-4 space-y-4">
               <div className="space-y-2">
-                <label className="block text-xs font-black uppercase tracking-wider text-[#64748B]">
-                  Chọn mục tiêu Band & Giáo trình ưu tiên
+                <label className="block text-xs font-headline font-bold uppercase tracking-wider text-[#5A4138]">
+                  Chọn mục tiêu Band &amp; Giáo trình ưu tiên
                 </label>
                 {(goalPresets || []).map((preset) => {
                   const selected =
@@ -1200,19 +1109,19 @@ export default function RoadmapPage() {
                       }
                       className={`w-full text-left rounded-2xl border-2 p-3.5 transition-all ${
                         selected
-                          ? 'border-[#2563EB] bg-[#EFF6FF]'
-                          : 'border-[#E2E8F0] hover:bg-[#F8FAFC]'
+                          ? 'border-[#FFB599] bg-[#FFEDE7]'
+                          : 'border-[#F0D5CB] hover:bg-[#FFF8F6]'
                       }`}
                     >
-                      <p className="text-sm font-black text-[#0F172A]">{preset.labelVi}</p>
-                      <p className="mt-0.5 text-xs font-semibold text-[#64748B]">{preset.descVi}</p>
+                      <p className="text-sm font-headline font-bold text-[#261813]">{preset.labelVi}</p>
+                      <p className="mt-0.5 text-xs font-medium text-[#5A4138]">{preset.descVi}</p>
                     </button>
                   );
                 })}
               </div>
 
               <div className="space-y-2">
-                <label className="block text-xs font-black uppercase tracking-wider text-[#64748B]">
+                <label className="block text-xs font-headline font-bold uppercase tracking-wider text-[#5A4138]">
                   Nhịp học mỗi ngày
                 </label>
                 <div className="grid grid-cols-3 gap-2">
@@ -1231,191 +1140,33 @@ export default function RoadmapPage() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t-2 border-[#F1F5F9]">
-                <button
-                  type="button"
-                  onClick={() => setGoalModalOpen(false)}
-                  className="cosmos-btn cosmos-btn-outline px-4 py-2.5 text-xs uppercase"
+              <div className="flex items-center justify-between gap-2 pt-3 border-t-2 border-[#FFF1EC]">
+                <Link
+                  to="/placement-test"
+                  className="text-xs font-headline font-bold text-[#005DA8] hover:underline inline-flex items-center gap-1"
                 >
-                  Hủy
-                </button>
-                <button
-                  type="submit"
-                  disabled={savingGoal}
-                  className="cosmos-btn cosmos-btn-cobalt px-6 py-2.5 text-xs uppercase"
-                >
-                  {savingGoal && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                  <span>Lưu mục tiêu</span>
-                </button>
+                  <Sparkles className="h-3.5 w-3.5" />
+                  Đo lại Radar 4 kỹ năng
+                </Link>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setGoalModalOpen(false)}
+                    className="cosmos-btn cosmos-btn-outline px-4 py-2.5 text-xs uppercase"
+                  >
+                    Hủy
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingGoal}
+                    className="cosmos-btn cosmos-btn-cobalt px-6 py-2.5 text-xs uppercase"
+                  >
+                    {savingGoal && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                    <span>Lưu mục tiêu</span>
+                  </button>
+                </div>
               </div>
             </form>
-          </div>
-        </div>
-      )}
-      {/* ==================== MOBILE BOTTOM SHEET FOR ACTIVE STAR-ORB / MILESTONE (< sm) ==================== */}
-      {openNode && (
-        <div className="sm:hidden">
-          <div
-            className="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-[1px]"
-            onClick={() => setOpenNode(null)}
-          />
-          <div
-            data-star-node-area="true"
-            className={`animate-cosmos-pop fixed inset-x-3 bottom-[calc(84px+env(safe-area-inset-bottom))] z-50 rounded-2xl border-b-4 p-4 shadow-2xl ${
-              openNode.type === 'milestone'
-                ? 'bg-[#7C3AED] border-[#5B21B6] text-white'
-                : openNode.task?.nodeState === 'locked'
-                ? 'bg-white border-2 border-[#E2E8F0] text-[#334155]'
-                : openNode.task?.nodeState === 'completed'
-                ? 'bg-[#F59E0B] border-[#B45309] text-white'
-                : `${openNode.palette?.popoverBg || 'bg-[#2563EB]'} ${
-                    openNode.palette?.popoverBorder || 'border-[#1D4ED8]'
-                  } text-white`
-            }`}
-          >
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                {openNode.type === 'milestone' ? (
-                  <>
-                    <span className="text-[10px] font-black uppercase tracking-wider text-white/85">
-                      Chinh phục Band {Number(openNode.stage.targetBand).toFixed(1)} · 8 câu
-                    </span>
-                    <h3 className="mt-0.5 text-base font-black leading-snug">
-                      Mini-Test {openNode.stage.planetNameVi} ({openNode.stage.cefr})
-                    </h3>
-                  </>
-                ) : (
-                  <>
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={`text-[10px] font-black uppercase tracking-wider ${
-                          openNode.task?.nodeState === 'locked' ? 'text-[#94A3B8]' : 'text-white/85'
-                        }`}
-                      >
-                        Trạm {openNode.task?.stepOrder}/4 · {openNode.task?.phase}
-                      </span>
-                      <span
-                        className={`rounded-lg px-2 py-0.5 text-[10px] font-black ${
-                          openNode.task?.nodeState === 'locked'
-                            ? 'bg-[#F1F5F9] text-[#64748B]'
-                            : 'bg-black/15 text-white'
-                        }`}
-                      >
-                        +{openNode.task?.xpReward || 20} XP
-                      </span>
-                    </div>
-                    <h3 className="mt-1 text-base font-black leading-snug">
-                      {openNode.task?.titleVi}
-                    </h3>
-                  </>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={() => setOpenNode(null)}
-                className={`rounded-xl p-1.5 shrink-0 ${
-                  openNode.task?.nodeState === 'locked'
-                    ? 'text-[#64748B] hover:bg-[#F1F5F9]'
-                    : 'text-white/85 hover:bg-black/15'
-                }`}
-                aria-label="Đóng"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            {openNode.type === 'milestone' ? (
-              <div className="mt-2.5 space-y-3">
-                <p className="text-xs font-semibold text-white/95">
-                  {openNode.stage.milestoneSummaryVi}
-                </p>
-                <Link
-                  to={`/tests/milestone/${openNode.stage.id}`}
-                  onClick={() => setOpenNode(null)}
-                  className="w-full cosmos-btn cosmos-btn-white py-3 text-xs uppercase text-[#6D28D9]"
-                >
-                  <span>
-                    {openNode.stage.milestone?.passed
-                      ? `THI LẠI NÂNG ĐIỂM (${openNode.stage.milestone.bestScore}%)`
-                      : 'BẮT ĐẦU MINI-TEST +150 XP'}
-                  </span>
-                </Link>
-              </div>
-            ) : (
-              <div className="mt-2 space-y-3">
-                <p
-                  className={`text-xs font-semibold ${
-                    openNode.task?.nodeState === 'locked' ? 'text-[#64748B]' : 'text-white/90'
-                  }`}
-                >
-                  {openNode.task?.subtitleVi}
-                </p>
-                {openNode.task?.nodeState === 'locked' ? (
-                  <div className="space-y-2">
-                    <p className="rounded-xl bg-[#F8FAFC] px-3 py-2 text-xs font-bold text-[#64748B]">
-                      🔒 Hoàn thành nốt trước để mở khóa, hoặc thi vượt cấp nếu bạn đã vững!
-                    </p>
-                    <div className="flex items-center gap-2">
-                      {openNode.stage?.isUnlocked ? (
-                        <button
-                          type="button"
-                          onClick={scrollToActiveNode}
-                          className="flex-1 cosmos-btn cosmos-btn-cobalt py-2.5 text-xs uppercase"
-                        >
-                          Đến bài đang học
-                        </button>
-                      ) : (
-                        <Link
-                          to={`/tests/milestone/${openNode.stage?.jumpTestStageId}`}
-                          onClick={() => setOpenNode(null)}
-                          className="flex-1 cosmos-btn cosmos-btn-nebula py-2.5 text-xs uppercase"
-                        >
-                          Thi vượt cấp
-                        </Link>
-                      )}
-                      <Link
-                        to={`/roadmap/units/${openNode.unit?.slug}?step=${openNode.task?.id}`}
-                        onClick={() => setOpenNode(null)}
-                        className="cosmos-btn cosmos-btn-outline px-3 py-2.5 text-[11px]"
-                      >
-                        Xem trước
-                      </Link>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="space-y-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const target = `/roadmap/units/${openNode.unit?.slug}?step=${openNode.task?.id}`;
-                        setOpenNode(null);
-                        navigate(target);
-                      }}
-                      className={`w-full cosmos-btn cosmos-btn-white py-3 text-xs uppercase tracking-wider ${
-                        openNode.task?.nodeState === 'completed'
-                          ? 'text-[#B45309]'
-                          : openNode.palette?.btnText || 'text-[#1D4ED8]'
-                      }`}
-                    >
-                      <span>
-                        {openNode.task?.nodeState === 'completed'
-                          ? 'ÔN LẠI BÀI NÀY (+10 XP)'
-                          : `BẮT ĐẦU +${openNode.task?.xpReward || 20} XP`}
-                      </span>
-                    </button>
-                    {openNode.task?.actionPath && (
-                      <Link
-                        to={openNode.task.actionPath}
-                        onClick={() => setOpenNode(null)}
-                        className="block text-center text-[11px] font-extrabold underline underline-offset-2 text-white/95"
-                      >
-                        Hoặc mở thẳng: {openNode.task.actionLabelVi} →
-                      </Link>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
           </div>
         </div>
       )}

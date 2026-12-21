@@ -191,8 +191,8 @@ export default function FlashcardStudyPage({ dueMode = false, reviewMode = false
     return (
       <div className="mx-auto max-w-5xl px-4 py-12">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-7 h-96 rounded-3xl bg-slate-200 animate-pulse" />
-          <div className="lg:col-span-5 h-96 rounded-3xl bg-slate-200 animate-pulse" />
+          <div className="lg:col-span-7 h-96 rounded-3xl bg-[#FFE9E2] animate-pulse" />
+          <div className="lg:col-span-5 h-96 rounded-3xl bg-[#FFE9E2] animate-pulse" />
         </div>
       </div>
     );
@@ -221,10 +221,10 @@ export default function FlashcardStudyPage({ dueMode = false, reviewMode = false
 
     return (
       <div className="mx-auto max-w-2xl px-4 py-12 text-center">
-        <div className="rounded-3xl border border-slate-200 bg-white p-10 shadow-sm">
-          <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-500" />
-          <h2 className="mt-4 text-xl font-bold text-slate-900">{emptyMsg}</h2>
-          <p className="mt-2 text-sm text-slate-500">
+        <div className="rounded-3xl border-2 border-[#F0D5CB] bg-white p-10 shadow-[0_6px_0_#F0D5CB]">
+          <CheckCircle2 className="mx-auto h-12 w-12 text-[#0F766E]" />
+          <h2 className="mt-4 text-xl font-extrabold text-[#261813]">{emptyMsg}</h2>
+          <p className="mt-2 text-sm text-[#5A4138]">
             {reviewMode
               ? 'Bạn có thể chuyển nhanh phạm vi ôn tập bên dưới hoặc quay lại chọn thêm bộ thẻ.'
               : 'Bạn có thể quay lại chọn bộ thẻ khác hoặc chơi Quiz / Ghép cặp để củng cố thêm.'}
@@ -234,7 +234,7 @@ export default function FlashcardStudyPage({ dueMode = false, reviewMode = false
               <button
                 type="button"
                 onClick={() => updateReviewScope('remembered')}
-                className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-700 hover:bg-emerald-100"
+                className="inline-flex items-center gap-2 rounded-xl border-2 border-[#0F766E]/30 bg-[#CCFBF1] px-4 py-2.5 text-sm font-bold text-[#0F766E] hover:brightness-95"
               >
                 Thử ôn &ldquo;Đã đánh dấu nhớ&rdquo;
               </button>
@@ -243,7 +243,7 @@ export default function FlashcardStudyPage({ dueMode = false, reviewMode = false
               <button
                 type="button"
                 onClick={() => updateReviewScope('studied')}
-                className="inline-flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-sm font-semibold text-indigo-700 hover:bg-indigo-100"
+                className="inline-flex items-center gap-2 rounded-xl border-2 border-[#005DA8]/30 bg-[#EBF1FF] px-4 py-2.5 text-sm font-bold text-[#005DA8] hover:brightness-95"
               >
                 Thử ôn &ldquo;Tất cả đã học&rdquo;
               </button>
@@ -252,14 +252,14 @@ export default function FlashcardStudyPage({ dueMode = false, reviewMode = false
               <button
                 type="button"
                 onClick={() => updateReviewScope('all')}
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-100"
+                className="inline-flex items-center gap-2 rounded-xl border-2 border-[#F0D5CB] bg-[#FFF1EC] px-4 py-2.5 text-sm font-bold text-[#5A4138] hover:bg-[#FFE9E2]"
               >
                 Ôn toàn bộ thẻ đã chọn
               </button>
             )}
             <Link
               to={backTo}
-              className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
+              className="cosmos-btn cosmos-btn-cobalt px-5 py-2.5 text-sm"
             >
               <ArrowLeft className="h-4 w-4" /> {reviewMode ? 'Quay lại Bộ thẻ' : 'Quay lại'}
             </Link>
@@ -278,28 +278,28 @@ export default function FlashcardStudyPage({ dueMode = false, reviewMode = false
   if (finished) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-12 text-center">
-        <div className="rounded-3xl border border-slate-200 bg-white p-10 shadow-md">
-          <CheckCircle2 className="mx-auto h-14 w-14 text-emerald-500" />
-          <h2 className="mt-4 text-2xl font-extrabold text-slate-900">Hoàn thành phiên Flashcards!</h2>
-          <p className="mt-1 text-sm text-slate-500">{title}</p>
+        <div className="rounded-3xl border-2 border-[#F0D5CB] bg-white p-10 shadow-[0_6px_0_#F0D5CB]">
+          <CheckCircle2 className="mx-auto h-14 w-14 text-[#0F766E]" />
+          <h2 className="mt-4 text-2xl font-extrabold text-[#261813]">Hoàn thành phiên Flashcards!</h2>
+          <p className="mt-1 text-sm font-semibold text-[#5A4138]">{title}</p>
 
           <div className={`mt-6 grid ${avgSpeaking !== null ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'} gap-3 text-center`}>
-            <div className="rounded-2xl bg-slate-50 p-4">
-              <div className="text-2xl font-extrabold text-slate-900">{doneStats.total}</div>
-              <div className="text-xs text-slate-500">Tổng thẻ đã ôn</div>
+            <div className="rounded-2xl border-2 border-[#F0D5CB] bg-[#FFF8F6] p-4">
+              <div className="text-2xl font-extrabold text-[#261813]">{doneStats.total}</div>
+              <div className="text-xs font-semibold text-[#5A4138]">Tổng thẻ đã ôn</div>
             </div>
-            <div className="rounded-2xl bg-emerald-50 p-4">
-              <div className="text-2xl font-extrabold text-emerald-700">{doneStats.remembered}</div>
-              <div className="text-xs text-emerald-700">Nhớ / Dễ</div>
+            <div className="rounded-2xl border-2 border-[#0F766E]/25 bg-[#CCFBF1]/60 p-4">
+              <div className="text-2xl font-extrabold text-[#0F766E]">{doneStats.remembered}</div>
+              <div className="text-xs font-semibold text-[#0F766E]">Nhớ / Dễ</div>
             </div>
-            <div className="rounded-2xl bg-amber-50 p-4">
-              <div className="text-2xl font-extrabold text-amber-700">{doneStats.forgot}</div>
-              <div className="text-xs text-amber-700">Cần ôn sớm</div>
+            <div className="rounded-2xl border-2 border-[#FCD34D] bg-[#FEF3C7]/70 p-4">
+              <div className="text-2xl font-extrabold text-[#92400E]">{doneStats.forgot}</div>
+              <div className="text-xs font-semibold text-[#92400E]">Cần ôn sớm</div>
             </div>
             {avgSpeaking !== null && (
-              <div className="rounded-2xl bg-rose-50 p-4">
-                <div className="text-2xl font-extrabold text-rose-700">{avgSpeaking}%</div>
-                <div className="text-xs text-rose-700">Điểm phát âm TB</div>
+              <div className="rounded-2xl border-2 border-[#FFB599] bg-[#FFEDE7] p-4">
+                <div className="text-2xl font-extrabold text-[#8F2E00]">{avgSpeaking}%</div>
+                <div className="text-xs font-semibold text-[#8F2E00]">Điểm phát âm TB</div>
               </div>
             )}
           </div>
@@ -308,13 +308,13 @@ export default function FlashcardStudyPage({ dueMode = false, reviewMode = false
             <button
               type="button"
               onClick={loadSession}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              className="cosmos-btn cosmos-btn-outline px-4 py-2.5 text-sm"
             >
               <RotateCcw className="h-4 w-4" /> Học lại lượt nữa
             </button>
             <Link
               to={backTo}
-              className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
+              className="cosmos-btn cosmos-btn-cobalt px-5 py-2.5 text-sm"
             >
               <ArrowLeft className="h-4 w-4" /> Hoàn tất
             </Link>
@@ -328,55 +328,84 @@ export default function FlashcardStudyPage({ dueMode = false, reviewMode = false
   const currentSpeakScore = currentCard ? speakingScores[currentCard.id] ?? null : null;
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6 sm:py-8 space-y-5">
-      {/* Top Studio Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link
-          to={backTo}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-        >
-          <ArrowLeft className="h-4 w-4" /> Thoát
-        </Link>
+    <div className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-7 py-5 sm:py-6 space-y-5">
+      {/* Option 1 Clean Studio Top Bar (Exact Option1FlashcardsSRS.html) */}
+      <header className="rounded-2xl border-2 border-[#F0D5CB] bg-white px-4 sm:px-6 py-4 shadow-[0_4px_0_#F0D5CB] flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <Link
+            to={backTo}
+            className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#F0D5CB] bg-[#FFF1EC] px-3.5 py-2 text-xs font-headline font-bold text-[#261813] hover:border-[#B83B00] hover:text-[#8F2E00] transition-colors shrink-0"
+          >
+            <ArrowLeft className="h-4 w-4" /> Thoát
+          </Link>
 
-        <div className="text-center">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            FLASHCARDS SRS + PHÁT ÂM
+          <div className="min-w-0">
+            <div className="font-headline text-sm sm:text-base font-bold text-[#261813] truncate">
+              {title}
+            </div>
+            <div className="flex items-center gap-3 mt-1">
+              <div className="w-36 sm:w-48 h-2 rounded-full bg-[#FFF1EC] overflow-hidden border border-[#F0D5CB]">
+                <div
+                  className="h-full rounded-full bg-[#B83B00] transition-all duration-300"
+                  style={{ width: `${progressPct}%` }}
+                />
+              </div>
+              <span className="font-headline text-xs font-bold text-[#5A4138] tabular-nums shrink-0">
+                Thẻ {index + 1} / {cards.length}
+              </span>
+            </div>
           </div>
-          <div className="text-sm font-bold text-slate-900 truncate max-w-xs sm:max-w-md">{title}</div>
         </div>
 
-        <div className="flex items-center gap-2">
+        {/* Study Mode Switcher Pills (Right side, exact Option 1 segmented bar) */}
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0">
           {reviewMode && (
             <button
               type="button"
               onClick={() => loadSession({ forceShuffle: true })}
               title="Xáo trộn lại danh sách thẻ ôn"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+              className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#F0D5CB] bg-[#FFF8F6] px-3 py-1.5 text-xs font-bold text-[#5A4138] hover:border-[#B83B00] shrink-0"
             >
-              <Shuffle className="h-3.5 w-3.5 text-indigo-600" /> Xáo trộn
+              <Shuffle className="h-3.5 w-3.5 text-[#B83B00]" /> Xáo trộn
             </button>
           )}
-          {!dueMode && !reviewMode && (
-            <Link
-              to={`/decks/${id}/speaking`}
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+          {!dueMode && !reviewMode && id && (
+            <nav
+              aria-label="Chế độ học"
+              className="flex items-center gap-1 bg-[#FFF1EC] p-1 rounded-xl border-2 border-[#F0D5CB]"
             >
-              <Mic className="h-3.5 w-3.5" /> Luyện nói chuyên sâu
-            </Link>
+              {[
+                { key: 'flashcards', label: 'Flashcards', to: `/decks/${id}/flashcards`, active: true },
+                { key: 'quiz', label: 'Quiz', to: `/decks/${id}/quiz` },
+                { key: 'typing', label: 'Gõ từ', to: `/decks/${id}/typing` },
+                { key: 'match', label: 'Ghép cặp', to: `/decks/${id}/match` },
+                { key: 'speaking', label: 'Luyện nói', to: `/decks/${id}/speaking`, icon: Mic }
+              ].map((m) => (
+                <Link
+                  key={m.key}
+                  to={m.to}
+                  className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-headline font-bold whitespace-nowrap transition-colors ${
+                    m.active
+                      ? 'bg-[#B83B00] text-white shadow-[0_2px_0_#8F2E00]'
+                      : 'text-[#5A4138] hover:text-[#261813]'
+                  }`}
+                >
+                  {m.icon && <m.icon className="h-3.5 w-3.5" />}
+                  <span>{m.label}</span>
+                </Link>
+              ))}
+            </nav>
           )}
-          <span className="rounded-xl bg-indigo-50 px-3 py-1.5 text-xs font-extrabold text-indigo-700">
-            {index + 1} / {cards.length}
-          </span>
         </div>
-      </div>
+      </header>
 
       {/* Review Mode Switcher, Scope Pills & Source Deck Pills */}
       {reviewMode && (
         <div className="space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <ReviewModeSwitcher activeMode="flashcards" />
-            <div className="flex items-center gap-1.5 text-xs text-slate-500">
-              <Layers className="h-3.5 w-3.5 text-indigo-500" />
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#5A4138]">
+              <Layers className="h-3.5 w-3.5 text-[#B83B00]" />
               <span>
                 Từ <strong>{decksIncluded.length}</strong> bộ · Tổng{' '}
                 <strong>{totalMatching}</strong> thẻ khớp
@@ -384,7 +413,7 @@ export default function FlashcardStudyPage({ dueMode = false, reviewMode = false
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 shadow-xs">
+          <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border-2 border-[#F0D5CB] bg-white px-3.5 py-2.5 shadow-2xs">
             {Object.entries(REVIEW_SCOPE_META)
               .filter(([k]) => (reviewDeckIds.length > 0 ? true : k !== 'all'))
               .map(([key, meta]) => (
@@ -392,10 +421,10 @@ export default function FlashcardStudyPage({ dueMode = false, reviewMode = false
                   key={key}
                   type="button"
                   onClick={() => updateReviewScope(key)}
-                  className={`rounded-xl px-2.5 py-1 text-xs font-semibold transition ${
+                  className={`rounded-xl px-2.5 py-1 text-xs font-bold transition ${
                     reviewScope === key
-                      ? 'bg-indigo-600 text-white shadow-xs'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
+                      ? 'bg-[#B83B00] text-white shadow-xs'
+                      : 'bg-[#FFF1EC] text-[#5A4138] hover:bg-[#FFE9E2]'
                   }`}
                 >
                   {meta.label}
@@ -405,24 +434,16 @@ export default function FlashcardStudyPage({ dueMode = false, reviewMode = false
         </div>
       )}
 
-      {/* Progress Bar */}
-      <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
-        <div
-          className="h-full rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 transition-all"
-          style={{ width: `${progressPct}%` }}
-        />
-      </div>
-
       {error && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+        <div className="rounded-xl border-2 border-[#BA1A1A]/35 bg-[#FFDAD6] px-3.5 py-2.5 text-sm font-semibold text-[#93000A]">
           {error}
         </div>
       )}
 
-      {/* 2-Column Focus Studio */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left: Flashcard 3D + SRS Rating */}
-        <div className="lg:col-span-7 space-y-4">
+      {/* Exact Option 1 8/4 Focus Studio */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+        {/* Left (8 cols): Flashcard 3D + Tactile SRS Rating */}
+        <div className="xl:col-span-8 space-y-4">
           <Flashcard3D
             card={currentCard}
             flipped={flipped}
@@ -438,37 +459,37 @@ export default function FlashcardStudyPage({ dueMode = false, reviewMode = false
                 type="button"
                 disabled={submitting}
                 onClick={() => handleRate(1)}
-                className="rounded-2xl border border-rose-200 bg-rose-50 px-3 py-3 text-center hover:bg-rose-100 disabled:opacity-50"
+                className="rounded-2xl border-2 border-[#BA1A1A]/35 bg-[#FFDAD6] px-3 py-3 text-center shadow-[0_4px_0_#F1B4AE] hover:brightness-95 active:translate-y-[2px] active:shadow-none transition disabled:opacity-50"
               >
-                <div className="text-sm font-bold text-rose-700">1 · Quên</div>
-                <div className="text-[11px] text-rose-600">Ôn sau 10 phút</div>
+                <div className="text-sm font-extrabold text-[#93000A]">1 · Quên</div>
+                <div className="text-[11px] font-semibold text-[#93000A]/80">Ôn sau 10 phút</div>
               </button>
               <button
                 type="button"
                 disabled={submitting}
                 onClick={() => handleRate(2)}
-                className="rounded-2xl border border-amber-200 bg-amber-50 px-3 py-3 text-center hover:bg-amber-100 disabled:opacity-50"
+                className="rounded-2xl border-2 border-[#D97706]/40 bg-[#FEF3C7] px-3 py-3 text-center shadow-[0_4px_0_#FCD34D] hover:brightness-95 active:translate-y-[2px] active:shadow-none transition disabled:opacity-50"
               >
-                <div className="text-sm font-bold text-amber-800">2 · Khó</div>
-                <div className="text-[11px] text-amber-700">Nhắc lại sớm</div>
+                <div className="text-sm font-extrabold text-[#92400E]">2 · Khó</div>
+                <div className="text-[11px] font-semibold text-[#92400E]/80">Nhắc lại sớm</div>
               </button>
               <button
                 type="button"
                 disabled={submitting}
                 onClick={() => handleRate(3)}
-                className="rounded-2xl border border-emerald-200 bg-emerald-50 px-3 py-3 text-center hover:bg-emerald-100 disabled:opacity-50"
+                className="rounded-2xl border-2 border-[#0F766E]/35 bg-[#CCFBF1] px-3 py-3 text-center shadow-[0_4px_0_#5EEAD4] hover:brightness-95 active:translate-y-[2px] active:shadow-none transition disabled:opacity-50"
               >
-                <div className="text-sm font-bold text-emerald-700">3 · Nhớ</div>
-                <div className="text-[11px] text-emerald-600">1–3 ngày+</div>
+                <div className="text-sm font-extrabold text-[#0F766E]">3 · Nhớ</div>
+                <div className="text-[11px] font-semibold text-[#0F766E]/80">1–3 ngày+</div>
               </button>
               <button
                 type="button"
                 disabled={submitting}
                 onClick={() => handleRate(4)}
-                className="rounded-2xl border border-indigo-200 bg-indigo-50 px-3 py-3 text-center hover:bg-indigo-100 disabled:opacity-50"
+                className="rounded-2xl border-2 border-[#005DA8]/35 bg-[#EBF1FF] px-3 py-3 text-center shadow-[0_4px_0_#93C5FD] hover:brightness-95 active:translate-y-[2px] active:shadow-none transition disabled:opacity-50"
               >
-                <div className="text-sm font-bold text-indigo-700">4 · Dễ</div>
-                <div className="text-[11px] text-indigo-600">Giãn dài hơn</div>
+                <div className="text-sm font-extrabold text-[#005DA8]">4 · Dễ</div>
+                <div className="text-[11px] font-semibold text-[#005DA8]/80">Giãn dài hơn</div>
               </button>
             </div>
           ) : (
@@ -477,14 +498,14 @@ export default function FlashcardStudyPage({ dueMode = false, reviewMode = false
                 type="button"
                 disabled={index === 0}
                 onClick={() => goToCard(index - 1)}
-                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+                className="inline-flex items-center gap-1 rounded-2xl border-2 border-[#F0D5CB] bg-white px-3.5 py-2.5 text-xs font-bold text-[#5A4138] hover:bg-[#FFF1EC] disabled:opacity-40"
               >
                 <ChevronLeft className="h-4 w-4" /> Trước
               </button>
               <button
                 type="button"
                 onClick={() => setFlipped(true)}
-                className="flex-1 rounded-2xl bg-indigo-600 px-6 py-3 text-sm font-bold text-white shadow-sm hover:bg-indigo-700"
+                className="flex-1 cosmos-btn cosmos-btn-cobalt px-6 py-3 text-sm"
               >
                 Xem đáp án &amp; Ví dụ (Space)
               </button>
@@ -492,24 +513,24 @@ export default function FlashcardStudyPage({ dueMode = false, reviewMode = false
                 type="button"
                 disabled={index + 1 >= cards.length}
                 onClick={() => goToCard(index + 1)}
-                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+                className="inline-flex items-center gap-1 rounded-2xl border-2 border-[#F0D5CB] bg-white px-3.5 py-2.5 text-xs font-bold text-[#5A4138] hover:bg-[#FFF1EC] disabled:opacity-40"
               >
                 Sau <ChevronRight className="h-4 w-4" />
               </button>
             </div>
           )}
 
-          <div className="hidden sm:flex items-center justify-center gap-4 text-[11px] text-slate-400 pt-1">
-            <span><kbd className="rounded bg-slate-200/80 px-1.5 py-0.5 font-mono text-slate-600">Space</kbd> lật thẻ</span>
-            <span><kbd className="rounded bg-slate-200/80 px-1.5 py-0.5 font-mono text-slate-600">H</kbd> gợi ý</span>
-            <span><kbd className="rounded bg-slate-200/80 px-1.5 py-0.5 font-mono text-slate-600">S</kbd> nghe</span>
-            <span><kbd className="rounded bg-slate-200/80 px-1.5 py-0.5 font-mono text-slate-600">D</kbd> chậm</span>
-            <span><kbd className="rounded bg-slate-200/80 px-1.5 py-0.5 font-mono text-slate-600">1–4</kbd> chấm nhớ</span>
+          <div className="hidden sm:flex items-center justify-center gap-4 text-[11px] font-semibold text-[#8E7166] pt-1">
+            <span><kbd className="rounded bg-[#FFF1EC] border border-[#F0D5CB] px-1.5 py-0.5 font-mono text-[#5A4138]">Space</kbd> lật thẻ</span>
+            <span><kbd className="rounded bg-[#FFF1EC] border border-[#F0D5CB] px-1.5 py-0.5 font-mono text-[#5A4138]">H</kbd> gợi ý</span>
+            <span><kbd className="rounded bg-[#FFF1EC] border border-[#F0D5CB] px-1.5 py-0.5 font-mono text-[#5A4138]">S</kbd> nghe</span>
+            <span><kbd className="rounded bg-[#FFF1EC] border border-[#F0D5CB] px-1.5 py-0.5 font-mono text-[#5A4138]">D</kbd> chậm</span>
+            <span><kbd className="rounded bg-[#FFF1EC] border border-[#F0D5CB] px-1.5 py-0.5 font-mono text-[#5A4138]">1–4</kbd> chấm nhớ</span>
           </div>
         </div>
 
-        {/* Right: Real-Time Pronunciation Checker */}
-        <div className="lg:col-span-5">
+        {/* Right (4 cols): Real-Time Pronunciation & Stress Inspector */}
+        <div className="xl:col-span-4">
           <PronunciationChecker
             card={currentCard}
             targetMode={targetMode}
